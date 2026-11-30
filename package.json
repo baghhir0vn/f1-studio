@@ -15,7 +15,10 @@
     "audit:mobile": "node tools/mobile-responsive-audit.mjs",
     "audit:accessibility": "node tools/accessibility-ux-audit.mjs",
     "audit:chat": "node tools/chatbot-audit.mjs",
-    "test:chat": "node tools/chatbot-logic-smoke.mjs"
+    "test:chat": "node tools/chatbot-logic-smoke.mjs",
+    "release:audit:source": "node qa/release-source-audit.mjs",
+    "release:test:preview": "node qa/release-preview-smoke.mjs",
+    "release:test": "npm run release:audit:source && npm run release:test:preview"
   },
   "devDependencies": {
     "playwright": "^1.55.0"

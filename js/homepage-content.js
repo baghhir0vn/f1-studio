@@ -87,6 +87,9 @@ export function applyHomepageContent(raw){
     footerOrderTitle:c.footerOrderTitle, footerWhatsAppText:c.footerOrderText, footerCopyright:c.footerCopyright
   };
   Object.entries(textMap).forEach(([id,val])=>setText(id,val));
+  // General customization entry points now open the WhatsApp custom-order request page.
+  setText('heroSecondaryCta','Özəl sifariş ver');
+  setText('promoPersonalButton','ÖZƏL SİFARİŞ VER');
   if (!s.showAllProducts && !s.viewingFavs && !s.smartFilterActive && !s.activeTag && !document.getElementById('search')?.value) setText('sectionTitle',c.shopSectionTitle);
   // Older saved footer copy names the home and catalog destinations.
   document.getElementById('footerHome').hash = c.footerHome.trim().toLocaleLowerCase('az') === 'ana səhifə' ? 'home' : 'about';

@@ -8,7 +8,6 @@ import { initCatalog } from './catalog.js?v=142';
 import { initCategoryPage } from './category-page.js';
 import { initAuth } from './auth.js?v=142';
 import { initCustomization } from './customization.js';
-import { initDesignStudio } from './design-studio.js';
 import { initCart } from './cart.js';
 import { initChat } from './chat.js';
 import { initAdmin } from './admin.js';
@@ -19,6 +18,7 @@ import { makeClientId } from './security.js';
 import { initMotion } from './motion.js';
 import { initAboutPage } from './about-page.js?v=1';
 import { initAccountPage } from './account-page.js?v=1';
+import { initCustomOrderPage } from './custom-order-page.js?v=1';
 Object.assign(ctx, { openDialog, closeDialog, makeClientId, toggleTheme, toggleMobileMenu, closeMobileMenu, subscribeNewsletter });
 initModalManager();
 initSiteSettings();
@@ -27,7 +27,6 @@ initCatalog();
 initCategoryPage();
 initAuth();
 initCustomization();
-initDesignStudio();
 initCart();
 initChat();
 initAdmin();
@@ -40,6 +39,17 @@ ctx.api = createApi({
 initEvents();
 initAboutPage();
 initAccountPage();
+window.f1CustomOrderSettingsReady = Promise.resolve(ctx.loadSiteSettings?.(true));
+initCustomOrderPage();
+let designStudioInitialization = null;
+function ensureDesignStudio() {
+    const route = decodeURIComponent(window.location.hash.replace(/^#/, '')).toLowerCase();
+    if (route === 'custom-order' || designStudioInitialization) return designStudioInitialization;
+    designStudioInitialization = import('./design-studio.js').then(({ initDesignStudio }) => initDesignStudio());
+    return designStudioInitialization;
+}
+ensureDesignStudio();
+window.addEventListener('hashchange', () => { void ensureDesignStudio(); });
 // This module runs after the page markup is parsed. Start catalog loading independently of images.
 function startStorefront() {
     initTheme();

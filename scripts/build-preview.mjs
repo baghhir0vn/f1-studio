@@ -22,7 +22,7 @@ const cssFiles = [
   "css/about-page.css", "css/account-page.css", "css/admin-dashboard-refresh.css", "css/admin-scroll.css",
   "css/auth-redesign.css", "css/category-page.css", "css/chat-assistant.css", "css/f1-reference-alignment.css",
   "css/f1-reference-capture.css", "css/f1-reference-refresh.css", "css/hero-presentation.css",
-  "css/order-delivery-info.css", "css/product-whatsapp.css", "css/styles.css"
+  "css/order-delivery-info.css", "css/product-whatsapp.css", "css/styles.css", "css/custom-order-page.css"
 ];
 const jsFiles = [
   "js/about-page.js", "js/account-page.js", "js/admin-customers.js", "js/admin-dashboard.js",
@@ -35,14 +35,17 @@ const jsFiles = [
   "js/services/order-service.js", "js/services/product-service.js", "js/services/profile-service.js",
   "js/services/query-utils.js", "js/services/realtime-service.js", "js/services/review-service.js",
   "js/services/site-settings-service.js", "js/services/storage-service.js", "js/site-settings.js",
-  "js/state.js", "js/ui.js", "js/vendor/qrcode-generator-2.0.4.js"
+  "js/state.js", "js/ui.js", "js/vendor/qrcode-generator-2.0.4.js", "js/custom-order-page.js",
+  "js/custom-order-message.js"
 ];
 const assetFiles = [
   "assets/reference/about-showcase-original.jpg", "assets/reference/auth-brand-hero.jpg",
   "assets/reference/cat-1.jpg", "assets/reference/cat-2.jpg", "assets/reference/cat-3.jpg",
   "assets/reference/cat-4.jpg", "assets/reference/cat-5.jpg", "assets/reference/cat-6.jpg",
   "assets/reference/hero-scene.jpg", "assets/reference/promo-offer-gift.jpg",
-  "assets/reference/home-hero-20261024.jpg", "public/images/hero-warm-gift-desktop.jpg"
+  "assets/reference/home-hero-20261024.jpg", "public/images/hero-warm-gift-desktop.jpg",
+  "public/images/custom-order-light.webp", "public/images/custom-order-dark.webp",
+  "public/images/custom-order-background-light.webp", "public/images/custom-order-background-dark.webp"
 ];
 const mobileFiles = [
   "css/mobile-hero-reference.css",
@@ -51,7 +54,7 @@ const mobileFiles = [
 const licenseFile = "js/vendor/QRCODE-GENERATOR-LICENSE.txt";
 const baseAllowed = new Set([...rootFiles, ...cssFiles, ...jsFiles, ...assetFiles, licenseFile]);
 const allowed = new Set([...baseAllowed, ...mobileFiles]);
-if (baseAllowed.size !== 83 || mobileFiles.length !== 2 || allowed.size !== 85) {
+if (baseAllowed.size !== 90 || mobileFiles.length !== 2 || allowed.size !== 92) {
   throw new Error("Unexpected static manifest size.");
 }
 
@@ -104,7 +107,9 @@ if (notAllowlisted.length || outputFiles.length !== allowed.size) {
 for (const required of [
   "index.html", "css/hero-presentation.css", "css/mobile-hero-reference.css",
   "public/images/hero-warm-gift-desktop.jpg", "public/images/hero-warm-gift-mobile.webp",
-  "assets/reference/home-hero-20261024.jpg"
+  "assets/reference/home-hero-20261024.jpg", "css/custom-order-page.css",
+  "js/custom-order-page.js", "js/custom-order-message.js", "public/images/custom-order-light.webp", "public/images/custom-order-dark.webp",
+  "public/images/custom-order-background-light.webp", "public/images/custom-order-background-dark.webp"
 ]) {
   if (!allowed.has(required)) throw new Error("Required public file missing from allowlist: " + required);
 }
@@ -117,6 +122,11 @@ if (!html.includes("10 ildən artıqdır xidmətinizdəyik.") ||
     !html.includes("public/images/hero-warm-gift-desktop.jpg") ||
     !html.includes("public/images/hero-warm-gift-mobile.webp")) {
   throw new Error("Production design content or responsive hero assets are missing.");
+}
+if (!html.includes('id="customOrderPage"') || !html.includes('id="heroSecondaryCta">Özəl sifariş ver</a>') ||
+    !html.includes('Hədiyyə qutusu') || !html.includes('Sifarişinizin təsviri') ||
+    !html.includes('Sifariş sorğusu göndər') || !html.includes('Çevik istehsal')) {
+  throw new Error("Custom-order route or required form content is missing.");
 }
 if (/hero-mug-steam\.webm|hero-steam-stage/i.test(html) ||
     allowed.has("public/images/hero-mug-steam.webm")) {
@@ -176,6 +186,6 @@ if (findings.length) throw new Error("Secret-pattern scan failed: " + findings.m
 
 console.log("Static output audit: PASS");
 console.log("Secret-pattern scan: PASS (" + textFiles.length + " text files scanned)");
-console.log("Baseline allowlist: PASS (83 files); mobile additions: 2; total: " + outputFiles.length);
+console.log("Baseline allowlist plus custom-order files: PASS (90 files); mobile additions: 2; total: " + outputFiles.length);
 console.log("Public files (" + outputFiles.length + "):");
 for (const file of outputFiles) console.log("  " + file);
