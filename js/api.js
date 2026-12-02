@@ -1,3 +1,4 @@
+import { CONFIG, SUPABASE_URL } from './config.js';
 import { productService, mapProductRow } from './services/product-service.js';
 import { orderService, mapOrderRow } from './services/order-service.js';
 import { reviewService, mapReviewRow } from './services/review-service.js';
@@ -29,7 +30,31 @@ export function createApi(deps = {}) {
         if (path === '/api/reviews' && method === 'GET') return { reviews: await reviewService.listApproved() };
         if (path === '/api/reviews' && method === 'POST') return reviewService.submit(body);
         if (path === '/api/me/orders' && method === 'GET') return { orders: await orderService.listMine() };
-        if (path === '/api/orders' && method === 'POST') return orderService.create(body);
+        // PREVIEW ONLY — an explicitly simulated receipt, never a real order.
+        if (path === '/api/orders' && method === 'POST') {
+            if (!CONFIG.securityPreview || !/^https:\/\/dlwjkcqoclvlsyjmrjec\.supabase\.co$/.test(SUPABASE_URL)) throw new Error('TEST_ENV_REQUIRED');
+            const products = await productService.list();
+            if (!Array.isArray(body?.items) || !body.items.length || body.items.length>50) throw new Error('INVALID_ORDER_ITEMS');
+            const totals=new Map();
+            for(const item of body.items){
+                const id=Number(item.productId), qty=Number(item.qty);
+                if(!Number.isSafeInteger(id)||!Number.isSafeInteger(qty)||qty<1||qty>99) throw new Error('INVALID_ORDER_ITEMS');
+                totals.set(id,(totals.get(id)||0)+qty);
+            }
+            let total=0;
+            for(const [id,qty] of totals){
+                const p=products.find(product=>Number(product.id)===id);
+                if(!p) throw new Error('PRODUCT_NOT_FOUND');
+                if(p.stockQuantity!=null&&qty>p.stockQuantity) throw new Error('OUT_OF_STOCK');
+                total+=Math.round(Number(p.price)*100)*qty;
+            }
+            if(!['pickup','ganja','region'].includes(body.delivery)) throw new Error('INVALID_ORDER');
+            if(!body.customer?.name||!body.customer?.phone) throw new Error('INVALID_ORDER');
+            if(body.delivery!=='pickup'&&!body.addressUnknown&&!body.address) throw new Error('ADDRESS_REQUIRED');
+            total+=Math.round(Number(CONFIG.delivery[body.delivery]||0)*100);
+            if(body.giftWrap)total+=Math.round(Number(CONFIG.giftWrap||0)*100);
+            return {order:{orderCode:'F1-TEST-'+crypto.randomUUID(),status:'test-simulation',total_cents:total}};
+        }
         if (path === '/api/admin/customers' && method === 'GET') {
             requireAdmin(isAdminUser);
             return { customers: await customerService.list() };
