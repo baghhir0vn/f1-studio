@@ -17,7 +17,7 @@ import { initEvents } from './events.js';
 import { makeClientId } from './security.js';
 import { initMotion } from './motion.js';
 import { initAboutPage } from './about-page.js?v=1';
-import { initAccountPage } from './account-page.js?v=1';
+import { initAccountPage } from './account-page.js?v=2';
 import { initCustomOrderPage } from './custom-order-page.js?v=1';
 Object.assign(ctx, { openDialog, closeDialog, makeClientId, toggleTheme, toggleMobileMenu, closeMobileMenu, subscribeNewsletter });
 initModalManager();
