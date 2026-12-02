@@ -24,6 +24,7 @@ export function initCart() {
             const phone=normalizeProductWhatsAppNumber(CONFIG.whatsappNumber);
             if(!phone || ctx.getSiteSettingsLoadState?.()!=="ready") return showToast("WhatsApp ayarları hazır deyil. Yenidən cəhd edin.");
             const url="https://wa.me/"+phone+"?text="+encodeURIComponent("Salam! F1 Studio sifarişimi dəqiqləşdirmək istəyirəm. Sifariş kodu: "+lastOrderCode);
+            if(CONFIG.securityPreview) return showToast("TEST: WhatsApp-a real mesaj yönləndirilmir.");
             window.open(url,"_blank","noopener,noreferrer");
         };
         const dismiss=document.createElement("button"); dismiss.type="button"; dismiss.className="cart-edit";
@@ -228,6 +229,64 @@ export function initCart() {
         }catch(_){ return baseUrl; }
     }
     function customerNameSafe(){return document.getElementById("name").value.trim();}
+    // Dedicated checkout CAPTCHA: authentication CAPTCHA tokens must not be reused.
+    let checkoutCaptchaToken = "";
+    let checkoutCaptchaId = null;
+    let checkoutCaptchaLoading = null;
+    async function ensureCheckoutCaptcha(){
+        const container = document.getElementById("checkoutCaptchaWidget");
+        const status = document.getElementById("checkoutCaptchaStatus");
+        if (!container || checkoutCaptchaId !== null) return;
+        if (!checkoutCaptchaLoading) {
+            checkoutCaptchaLoading = new Promise((resolve,reject)=>{
+                if (window.turnstile?.render) return resolve(window.turnstile);
+                const script = document.createElement("script");
+                script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+                script.async = true;
+                script.onload = () => window.turnstile?.render
+                    ? resolve(window.turnstile) : reject(new Error("CAPTCHA_UNAVAILABLE"));
+                script.onerror = () => reject(new Error("CAPTCHA_UNAVAILABLE"));
+                document.head.appendChild(script);
+            }).catch(error=>{checkoutCaptchaLoading=null;throw error;});
+        }
+        if(status) status.textContent="Təhlükəsizlik yoxlaması yüklənir...";
+        try {
+            const api=await checkoutCaptchaLoading;
+            if(checkoutCaptchaId !== null) return;
+            checkoutCaptchaId=api.render(container,{
+                sitekey:CONFIG.turnstileSiteKey,
+                action:"order_checkout",
+                theme:"auto",
+                callback:token=>{
+                    checkoutCaptchaToken=typeof token==="string"?token:"";
+                    if(status) status.textContent=checkoutCaptchaToken
+                        ?"Təhlükəsizlik yoxlaması tamamlandı.":"Yoxlamanı tamamlayın.";
+                },
+                "expired-callback":()=>{
+                    checkoutCaptchaToken="";
+                    if(status) status.textContent="Yoxlamanın vaxtı bitdi. Yenidən təsdiqləyin.";
+                },
+                "error-callback":()=>{
+                    checkoutCaptchaToken="";
+                    if(status) status.textContent="Təhlükəsizlik yoxlaması alınmadı. Səhifəni yeniləyin.";
+                }
+            });
+            if(checkoutCaptchaId === null || checkoutCaptchaId === undefined){
+                throw new Error("CAPTCHA_UNAVAILABLE");
+            }
+            if(status) status.textContent="Sifarişdən əvvəl təhlükəsizlik yoxlamasını tamamlayın.";
+        } catch {
+            checkoutCaptchaId=null;
+            checkoutCaptchaToken="";
+            if(status) status.textContent="Təhlükəsizlik yoxlaması hazır deyil. Səhifəni yeniləyin.";
+        }
+    }
+    function resetCheckoutCaptcha(){
+        checkoutCaptchaToken="";
+        if(checkoutCaptchaId !== null && window.turnstile?.reset){
+            try{window.turnstile.reset(checkoutCaptchaId);}catch(_){}
+        }
+    }
     async function checkout(){
         if(checkoutBusy) return;
         if(!ctx.ensureCatalogReady()) return;
@@ -237,8 +296,10 @@ export function initCart() {
             form.style.display="grid";
             if(s.authUser){document.getElementById("name").value=s.authUser.name||"";document.getElementById("phone").value=s.authUser.phone||"";}
             ctx.handleDeliveryChange();
+            void ensureCheckoutCaptcha();
             return;
         }
+        if(!checkoutCaptchaToken){void ensureCheckoutCaptcha();return showToast("Sifariş üçün təhlükəsizlik yoxlamasını tamamlayın.");}
         const error=ctx.validateOrder(); if(error) return showToast(error);
         const whatsappPhone=normalizeProductWhatsAppNumber(CONFIG.whatsappNumber);
         if(!whatsappPhone || ctx.getSiteSettingsLoadState?.()!=="ready") return showToast("WhatsApp ayarları hazır deyil. Bir az sonra yenidən cəhd edin.");
@@ -287,7 +348,7 @@ export function initCart() {
             const result=await ctx.api("/api/orders",{method:"POST",body:JSON.stringify({
                 items:s.cart.map(i=>({productId:Number(i.id),qty:Number(i.qty),customization:i.customization||null})),
                 customer:{name:customerName,phone:customerPhone,email:s.authUser?.email||""},
-                delivery,address,addressUnknown:unknown,giftWrap:isWrap
+                delivery,address,addressUnknown:unknown,giftWrap:isWrap,captchaToken:checkoutCaptchaToken
             })});
             createdOrderCode=String(result?.order?.orderCode||"");
             if(!/^F1-[A-Za-z0-9-]{1,80}$/.test(createdOrderCode)) throw new Error("ORDER_RESPONSE_UNCERTAIN");
@@ -296,6 +357,9 @@ export function initCart() {
             // Remove only unchanged submitted lines; leave unrelated new cart items intact.
             s.cart=s.cart.filter(i=>!submittedLines.some(line=>line.lineId===i.lineId&&line.serialized===JSON.stringify(i)));
             ctx.saveCart();
+            try {
+                if(localStorage.getItem(result.checkoutStorageKey)===result.checkoutRequestId && JSON.stringify(JSON.parse(localStorage.getItem('f1Cart')||'null'))===JSON.stringify(s.cart)) localStorage.removeItem(result.checkoutStorageKey);
+            } catch (_) {}
             const url=new URL(draftUrl);
             const original=url.searchParams.get("text")||"";
             const total=Number(result.order.total_cents);
@@ -305,9 +369,9 @@ export function initCart() {
             document.getElementById("giftWrap").checked=false;
             ["name","phone","address"].forEach(id=>document.getElementById(id).value="");
             ctx.renderCart();
-            if(!popup.closed){try{popup.location=url.toString();}catch(_){try{popup.close();}catch(_){}}}
+            if(!popup.closed){try{if(CONFIG.securityPreview) popup.close(); else popup.location=url.toString();}catch(_){try{popup.close();}catch(_){}}}
             try{await ctx.renderOrderHistory();}catch(_){}
-            showToast("Sifariş "+createdOrderCode+" yaradıldı. Təsdiq üçün WhatsApp mesajını göndərin.");
+            showToast(CONFIG.securityPreview?"TEST sifarişi "+createdOrderCode+" yaradıldı. WhatsApp-a yönləndirilmədi.":"Sifariş "+createdOrderCode+" yaradıldı. Təsdiq üçün WhatsApp mesajını göndərin.");
         } catch(e) {
             try{popup.close();}catch(_){}
             if(createdOrderCode && lastOrderCode===createdOrderCode){
@@ -315,11 +379,12 @@ export function initCart() {
                 return;
             }
             const raw = safeUserError(e, "Sifariş göndərilmədi.");
-            const messages={WHATSAPP_NOT_CONFIGURED:"WhatsApp nömrəsi serverdə hələ təyin edilməyib.",OUT_OF_STOCK:"Məhsul stokda kifayət qədər yoxdur. Səbəti yeniləyin.",PRODUCT_NOT_FOUND:"Məhsul artıq mövcud deyil. Səbəti yeniləyin.",ADDRESS_REQUIRED:"Çatdırılma ünvanını daxil edin.",INVALID_ORDER:"Sifariş məlumatlarını düzgün daxil edin.",INVALID_ORDER_ITEMS:"Sifariş məlumatları düzgün deyil.",AUTH_REQUIRED:"Hesaba giriş etmək lazımdır.",ORDER_RATE_LIMITED:"Çox sayda sifariş cəhdi oldu. Bir az sonra yenidən cəhd edin."};
+            const messages={WHATSAPP_NOT_CONFIGURED:"WhatsApp nömrəsi serverdə hələ təyin edilməyib.",OUT_OF_STOCK:"Məhsul stokda kifayət qədər yoxdur. Səbəti yeniləyin.",PRODUCT_NOT_FOUND:"Məhsul artıq mövcud deyil. Səbəti yeniləyin.",ADDRESS_REQUIRED:"Çatdırılma ünvanını daxil edin.",INVALID_ORDER:"Sifariş məlumatlarını düzgün daxil edin.",INVALID_ORDER_ITEMS:"Sifariş məlumatları düzgün deyil.",AUTH_REQUIRED:"Hesaba giriş etmək lazımdır.",ORDER_RATE_LIMITED:"Çox sayda sifariş cəhdi oldu. Bir az sonra yenidən cəhd edin.",CAPTCHA_REQUIRED:"Təhlükəsizlik yoxlamasını tamamlayın.",CAPTCHA_FAILED:"Təhlükəsizlik yoxlaması keçmədi. Yenidən yoxlayın.",CHECKOUT_NOT_CONFIGURED:"Sifariş serveri bu test mühitində hələ qurulmayıb.",IDEMPOTENCY_CONFLICT:"Bu sorğu əvvəlki sifarişlə uyğun deyil. Mağaza ilə dəqiqləşdirin.",CHECKOUT_STORAGE_UNAVAILABLE:"Brauzer yaddaşı əlçatan deyil. Sifariş göndərilmədi."};
             showToast(messages[String(e?.code || e?.message || "")] || (requestStarted?"Sifarişin nəticəsi təsdiqlənmədi. Təkrar sifarişdən əvvəl mağaza ilə dəqiqləşdirin.":raw));
             console.error("F1 order error", e);
         } finally {
             checkoutBusy=false;
+            resetCheckoutCaptcha();
             if(button){button.disabled=false;button.textContent=oldText||"WhatsApp ilə Sifariş Et";}
         }
     }
