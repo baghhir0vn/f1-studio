@@ -1,6 +1,9 @@
 import { escapeHTML, showToast, money } from './ui.js';
 import { storageService } from './services/storage-service.js';
 import { state as s, ctx } from './state.js';
+import { SUPABASE_URL, CONFIG } from './config.js';
+const updatingOrders=new Set();
+let ordersListReady=false;
 import { isCustomerDesignPathOwnedBy, isSafeCustomerDesignPath } from './security.js';
 import { ADMIN_API, ADMIN_STATUS_LABELS, formatAdminCustomerDate } from './admin-shared.js';
 const ADMIN_ORDER_FLOW = ['pending_confirmation','confirmed','preparing','ready','shipped','completed'];
@@ -22,6 +25,7 @@ function normalizeWhatsAppPhone(raw){
     return digits;
 }
 function buildCustomerWhatsAppUrl(order){
+    if(CONFIG.securityPreview) return '';
     const phone=normalizeWhatsAppPhone(order?.customer?.phone);
     if(!/^994\d{9}$/.test(phone)) return '';
     const code=order?.orderCode||`#${order?.id||'?'}`;
@@ -61,9 +65,12 @@ function buildOrderCopyText(order){
 async function loadAdminOrders(){
     try{
         const data=await ctx.adminApi(ADMIN_API.orders);
-        s.adminOrders=Array.isArray(data.orders)?data.orders:[];
+        if(!Array.isArray(data.orders)) throw new Error('ORDER_LIST_INVALID');
+        s.adminOrders=data.orders;
+        ordersListReady=true;
         ctx.renderAdminOrders();
     }catch(e){
+        ordersListReady=false;
         s.adminOrders=[];
         ctx.renderAdminOrders();
         showToast('Supabase-dən sifarişlər oxunmadı.');
@@ -93,7 +100,8 @@ async function hydrateAdminCustomerDesignLinks(){
         }
         try{
             const url=await ctx.getAdminCustomerDesignSignedUrl(path);
-            const safeUrl=/^https:\/\/rfkqxiwbicjsszjbdhzd\.supabase\.co\//i.test(url)?url:'';
+            const parsed=new URL(url);
+            const safeUrl=parsed.origin===new URL(SUPABASE_URL).origin && !parsed.username && !parsed.password && parsed.pathname.startsWith('/storage/v1/object/sign/customer-designs/') && decodeURIComponent(parsed.pathname.slice('/storage/v1/object/sign/customer-designs/'.length))===path ?url:'';
             if(!safeUrl) throw new Error('DESIGN_SIGNED_URL_FAILED');
             link.href=safeUrl;
             link.textContent=`📎 ${link.dataset.designLabel||'Dizayn faylını aç'}`;
@@ -132,6 +140,7 @@ function getFilteredOrders(){
 function renderAdminOrders(){
     const box=document.getElementById('adminOrdersList');
     if(!box) return;
+    if(!ordersListReady){box.innerHTML='<div class="admin-empty">Sifariş siyahısı təsdiqlənməyib. Yenidən yükləyin.</div>';return;}
     const list=getFilteredOrders();
     if(!list.length){box.innerHTML='<div class="admin-empty">Bu filtrə uyğun sifariş tapılmadı.</div>';return;}
     box.innerHTML=list.map(order=>{
@@ -140,6 +149,8 @@ function renderAdminOrders(){
         const whatsapp=buildCustomerWhatsAppUrl(order);
         const currentIndex=ADMIN_ORDER_FLOW.indexOf(order.status);
         const nextStatus=currentIndex>=0 && currentIndex<ADMIN_ORDER_FLOW.length-1?ADMIN_ORDER_FLOW[currentIndex+1]:'';
+        const terminal=['cancelled','completed'].includes(order.status);
+        const allowedStatuses=terminal?[order.status]:[...ADMIN_ORDER_FLOW.slice(Math.max(0,currentIndex)), 'cancelled'];
         const items=(order.items||[]).map(item=>{
             const c=item.customization||{};
             const custom=[c.text?`Yazı: ${c.text}`:'',c.color?`Rəng: ${c.color}`:'',c.size?`Ölçü: ${c.size}${c.sizeValue?` (${c.sizeValue})`:''}`:'',c.font?`Şrift: ${c.font}`:'',c.note?`Qeyd: ${c.note}`:'',c.imageName?`Dizayn: ${c.imageName}`:'',c.layout?`Studio: ${c.layout.version===3?'layout v3':'layout'}`:''].filter(Boolean).join(' · ');
@@ -172,8 +183,8 @@ function renderAdminOrders(){
             </div>
             <div style="margin-top:10px"><div class="admin-muted" style="margin-bottom:7px"><b>Məhsullar</b></div>${items||'<div class="admin-empty">Məhsul məlumatı yoxdur.</div>'}</div>
             <div class="admin-actions admin-order-actions" style="margin-top:12px">
-                <select class="admin-order-status-select" data-order-status-select="${Number(order.id||0)}" aria-label="Sifariş statusu">${Object.entries(ADMIN_STATUS_LABELS).map(([key,label])=>`<option value="${key}" ${order.status===key?'selected':''}>${escapeHTML(label)}</option>`).join('')}</select>
-                <button class="admin-primary" data-action="setAdminOrderStatusFromSelect" data-action-args='[${Number(order.id||0)}]'>Statusu yadda saxla</button>
+                <select class="admin-order-status-select" data-order-status-select="${Number(order.id||0)}" aria-label="Sifariş statusu" ${terminal?'disabled':''}>${Object.entries(ADMIN_STATUS_LABELS).filter(([key])=>allowedStatuses.includes(key)).map(([key,label])=>`<option value="${key}" ${order.status===key?'selected':''}>${escapeHTML(label)}</option>`).join('')}</select>
+                <button class="admin-primary" data-action="setAdminOrderStatusFromSelect" data-action-args='[${Number(order.id||0)}]' ${terminal?'disabled':''}>Statusu yadda saxla</button>
                 ${nextStatus?`<button class="admin-next-status" data-action="setAdminOrderStatus" data-action-args='${argsFor(order.id,nextStatus)}'>→ ${escapeHTML(ADMIN_STATUS_LABELS[nextStatus])}</button>`:''}
                 ${whatsapp?`<a class="admin-whatsapp-link" href="${escapeHTML(whatsapp)}" target="_blank" rel="noopener noreferrer">💬 WhatsApp</a>`:''}
                 <button data-action="copyAdminOrderSummary" data-action-args='[${Number(order.id||0)}]'>📋 Kopyala</button>
@@ -184,16 +195,33 @@ function renderAdminOrders(){
     ctx.hydrateAdminCustomerDesignLinks();
 }
 async function setAdminOrderStatus(id,status){
-    if(!id) return showToast('Sifariş ID-si tapılmadı.');
+    id=Number(id);
+    if(!Number.isSafeInteger(id)||id<=0||!ctx.isAdminUser()||!ordersListReady||updatingOrders.has(id)) return;
+    const order=s.adminOrders.find(o=>Number(o.id)===id);
+    if(!order || status===order.status) return;
+    if(['cancelled','completed'].includes(order.status)) return showToast('Bu sifarişin statusu yekunlaşıb.');
+    const index=ADMIN_ORDER_FLOW.indexOf(order.status);
+    if(status!=='cancelled' && ADMIN_ORDER_FLOW.indexOf(status)<=index) return showToast('Statusu geriyə dəyişmək olmaz.');
     if(status==='cancelled' && !window.confirm('Bu sifarişi ləğv etmək istəyirsiniz?')) return;
+    updatingOrders.add(id);
+    let confirmed=false;
     try{
-        await ctx.adminApi(`${ADMIN_API.orders}/${id}`,{method:'PATCH',body:JSON.stringify({status})});
+        const result=await ctx.adminApi(`${ADMIN_API.orders}/${id}`,{method:'PATCH',body:JSON.stringify({status})});
+        if(Number(result?.order?.id)!==id || result.order.status!==status) throw new Error('ORDER_STATUS_UNCONFIRMED');
+        confirmed=true;
+        order.status=status;
         await ctx.loadAdminOrders();
-        showToast('Sifariş statusu yeniləndi.');
+        showToast(ordersListReady?'Sifariş statusu yeniləndi.':'Status saxlanıldı, amma siyahı yenilənmədi.');
     }catch(e){
-        console.error('Admin order status error:',e);
-        showToast('Sifariş statusu Supabase-də dəyişdirilmədi.');
-    }
+        const msg=String(e?.message||'');
+        showToast(confirmed?'Status saxlanıldı, amma siyahı yenilənmədi.':({
+            LEGACY_STOCK_REVIEW_REQUIRED:'Köhnə sifarişin rezerv stoku əvvəlcə dəqiqləşdirilməlidir.',
+            STOCK_REVIEW_REQUIRED:'Məhsulun stok vəziyyəti dəyişib. Əvvəlcə stoku yoxlayın.',
+            ORDER_STATUS_TERMINAL:'Sifarişin statusu yekunlaşıb.',
+            ORDER_STATUS_BACKWARD:'Statusu geriyə dəyişmək olmaz.',
+            ADMIN_REQUIRED:'Admin təhlükəsizlik yoxlamasını tamamlayın.'
+        })[msg]||'Status dəyişikliyi təsdiqlənmədi. Siyahını yeniləyin.');
+    }finally{updatingOrders.delete(id);}
 }
 async function setAdminOrderStatusFromSelect(id){
     const select=document.querySelector(`select[data-order-status-select="${Number(id||0)}"]`);
