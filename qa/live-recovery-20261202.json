@@ -1,0 +1,483 @@
+{
+  "deploymentId": "dpl_5XzbikEQRQYj6jCVgLNJnWr8ftWf",
+  "source": "Vercel existing content-addressed source objects; sizes from verified text and JPEG/PNG/WebP HTTP content-length; duplicated assets share UID",
+  "textHashMatches": 69,
+  "assetReferences": 26,
+  "files": [
+    {
+      "file": "assets/reference/about-showcase-original.jpg",
+      "sha": "e606a03d499d7f0541618b778cfd66eb2d1ab573",
+      "size": 480631
+    },
+    {
+      "file": "assets/reference/auth-brand-hero.jpg",
+      "sha": "98d65a66dfabf31b52996761176094b424720cfc",
+      "size": 614503
+    },
+    {
+      "file": "assets/reference/cat-1.jpg",
+      "sha": "6794d7baec05f9905393615ef4190cffd1cc12b9",
+      "size": 5543
+    },
+    {
+      "file": "assets/reference/cat-2.jpg",
+      "sha": "f4db310b152d9b81beb90276739e61c06360f52b",
+      "size": 5620
+    },
+    {
+      "file": "assets/reference/cat-3.jpg",
+      "sha": "04b285537ecf6acb47dfb820937077540a1f32f4",
+      "size": 5584
+    },
+    {
+      "file": "assets/reference/cat-4.jpg",
+      "sha": "4b62aa994004fb9ef1949af7dd64a51e6a2e969c",
+      "size": 5788
+    },
+    {
+      "file": "assets/reference/cat-5.jpg",
+      "sha": "20a70a1b2e258e2fa1e78c0477d4f48e644f737f",
+      "size": 6375
+    },
+    {
+      "file": "assets/reference/cat-6.jpg",
+      "sha": "adec50a1e735ecc519c9edb593f403705f3bba4a",
+      "size": 5814
+    },
+    {
+      "file": "assets/reference/hero-scene.jpg",
+      "sha": "44864d07b007152776254ea5a6495cc4409e34e2",
+      "size": 32528
+    },
+    {
+      "file": "assets/reference/home-hero-20261024.jpg",
+      "sha": "f2556ac0c2d16edb147084aa33b6a924cf9a833f",
+      "size": 597508
+    },
+    {
+      "file": "assets/reference/promo-offer-gift.jpg",
+      "sha": "c3c86ef32d7d1c7ca21b4cc01aca35f352616fa5",
+      "size": 981606
+    },
+    {
+      "file": "cat-1.jpg",
+      "sha": "6794d7baec05f9905393615ef4190cffd1cc12b9",
+      "size": 5543
+    },
+    {
+      "file": "cat-2.jpg",
+      "sha": "f4db310b152d9b81beb90276739e61c06360f52b",
+      "size": 5620
+    },
+    {
+      "file": "cat-3.jpg",
+      "sha": "04b285537ecf6acb47dfb820937077540a1f32f4",
+      "size": 5584
+    },
+    {
+      "file": "cat-4.jpg",
+      "sha": "4b62aa994004fb9ef1949af7dd64a51e6a2e969c",
+      "size": 5788
+    },
+    {
+      "file": "cat-5.jpg",
+      "sha": "20a70a1b2e258e2fa1e78c0477d4f48e644f737f",
+      "size": 6375
+    },
+    {
+      "file": "cat-6.jpg",
+      "sha": "adec50a1e735ecc519c9edb593f403705f3bba4a",
+      "size": 5814
+    },
+    {
+      "file": "hero-scene.jpg",
+      "sha": "44864d07b007152776254ea5a6495cc4409e34e2",
+      "size": 32528
+    },
+    {
+      "file": "css/about-page.css",
+      "sha": "6c7061286b8fe026ff3c51c8cc696bfa13b20c7b",
+      "size": 42629
+    },
+    {
+      "file": "css/account-page.css",
+      "sha": "e06c93c341bceb1f6d18001dfb12a35de2ddc30e",
+      "size": 29534
+    },
+    {
+      "file": "css/admin-dashboard-refresh.css",
+      "sha": "7e4cd70a912a772ea0a7ea8065424ad70c74cd76",
+      "size": 69853
+    },
+    {
+      "file": "css/admin-scroll.css",
+      "sha": "0b1c57660754096649bdb5e519fbdc4d3f8bb8df",
+      "size": 4135
+    },
+    {
+      "file": "css/auth-redesign.css",
+      "sha": "e324774334409767acdc6cc9df0cd946f613e9d1",
+      "size": 26604
+    },
+    {
+      "file": "css/category-page.css",
+      "sha": "cf5b2d9f55052132691edc02ad5b5a7ee1dab482",
+      "size": 19553
+    },
+    {
+      "file": "css/chat-assistant.css",
+      "sha": "20962649edc9298cba574c2a77707af95b7a4535",
+      "size": 30961
+    },
+    {
+      "file": "css/custom-order-page.css",
+      "sha": "a4ca779182ced1909b6b08c25ea4f8860a51b20d",
+      "size": 30304
+    },
+    {
+      "file": "css/f1-reference-alignment.css",
+      "sha": "3bbfedd8a5d0a1ec3dbd5c09086ed9bd7c44f641",
+      "size": 24899
+    },
+    {
+      "file": "css/f1-reference-capture.css",
+      "sha": "324f403922fd49f502a0a2c65272943f9089ad09",
+      "size": 51009
+    },
+    {
+      "file": "css/f1-reference-refresh.css",
+      "sha": "c4146174940e3fea4eff8de6a93db4f6cfd2c755",
+      "size": 38225
+    },
+    {
+      "file": "css/hero-presentation.css",
+      "sha": "7b709621477558795d4eea12d124b0a9203d5486",
+      "size": 4216
+    },
+    {
+      "file": "css/mobile-hero-reference.css",
+      "sha": "f377c5fc01ca27c350606e8ebc008f9864059c8e",
+      "size": 13376
+    },
+    {
+      "file": "css/order-delivery-info.css",
+      "sha": "994ca998e8b5b296b875db3aa74398e9fb0d3e98",
+      "size": 5322
+    },
+    {
+      "file": "css/product-whatsapp.css",
+      "sha": "e57bde5a67f7ca9f3136a1abc6c42bb80d86bf37",
+      "size": 3230
+    },
+    {
+      "file": "css/styles.css",
+      "sha": "7b2be6925e8d1d888ab19745f54a58e6eae30537",
+      "size": 257973
+    },
+    {
+      "file": "f1-logo.png",
+      "sha": "0e84c24bb5b833bdb38d4d72c07b2a0821f3e553",
+      "size": 454037
+    },
+    {
+      "file": "index.html",
+      "sha": "44ecd4cc46e93f653709a493ce79af893364a26d",
+      "size": 167198
+    },
+    {
+      "file": "js/about-page.js",
+      "sha": "30f6a472b92385c6059f87721cac4baf7a042e27",
+      "size": 7607
+    },
+    {
+      "file": "js/account-page.js",
+      "sha": "8a7815795f146948d875a40dadf55fe1bdcc17c5",
+      "size": 38492
+    },
+    {
+      "file": "js/admin-customers.js",
+      "sha": "6e5ec09db36c5a34b2673b5665f93a1bbc977676",
+      "size": 5252
+    },
+    {
+      "file": "js/admin-dashboard.js",
+      "sha": "2c2d7b00859d216e202bb37f2e09090d819f199b",
+      "size": 13703
+    },
+    {
+      "file": "js/admin-orders.js",
+      "sha": "3fef5b77019272452ef9dab241fe266d8016efcc",
+      "size": 13822
+    },
+    {
+      "file": "js/admin-products.js",
+      "sha": "fb1e0550f7768c7026df8e55099010fb1c62431b",
+      "size": 18577
+    },
+    {
+      "file": "js/admin-reviews.js",
+      "sha": "f518a57ec4d7efa1df7a7bf060ca29e140a14cb3",
+      "size": 5561
+    },
+    {
+      "file": "js/admin-shared.js",
+      "sha": "c0d1f65f5092841503704bc01e4e25ec4764469c",
+      "size": 601
+    },
+    {
+      "file": "js/admin.js",
+      "sha": "136e4befc10c1ea461926f44264f3e59729fa120",
+      "size": 12124
+    },
+    {
+      "file": "js/api.js",
+      "sha": "b912525197a522d1036720de2ef8655636e53c8b",
+      "size": 4350
+    },
+    {
+      "file": "js/app.js",
+      "sha": "ca3588cb46c653c63f583da9e24853dec06d9d36",
+      "size": 2792
+    },
+    {
+      "file": "js/auth.js",
+      "sha": "16a78362f51bb59305e804a7726dd9e0aedef70f",
+      "size": 37777
+    },
+    {
+      "file": "js/cart.js",
+      "sha": "e0d364665d66877487f4a0dab80d749c46158c73",
+      "size": 18353
+    },
+    {
+      "file": "js/catalog.js",
+      "sha": "430cd5e84e280bcff7ccddd47ea0ae3e7e632aae",
+      "size": 42408
+    },
+    {
+      "file": "js/category-page.js",
+      "sha": "775bf10a7d3009723532ebe2b43da48316525096",
+      "size": 18852
+    },
+    {
+      "file": "js/chat.js",
+      "sha": "31381af9ad4e8ca75b3be80367465d4704a6a1a9",
+      "size": 91870
+    },
+    {
+      "file": "js/config.js",
+      "sha": "0c1ad1e9ab4c53e11d33352c01dbe281f00a77dc",
+      "size": 661
+    },
+    {
+      "file": "js/custom-order-message.js",
+      "sha": "442f3b184c9409df851d34829d6755e62592f62c",
+      "size": 1378
+    },
+    {
+      "file": "js/custom-order-page.js",
+      "sha": "11e50238ea571e01ba6f54d3f70b320585e67b39",
+      "size": 7988
+    },
+    {
+      "file": "js/customization.js",
+      "sha": "a92b0e9960db36ea2cecd196b88db4ca297ee330",
+      "size": 29405
+    },
+    {
+      "file": "js/design-studio.js",
+      "sha": "3f9f994b38e5964426896e6524285c3691a15416",
+      "size": 136379
+    },
+    {
+      "file": "js/design-templates.js",
+      "sha": "321886ba3532ddaf99052c89483ff6018d10a6de",
+      "size": 7559
+    },
+    {
+      "file": "js/events.js",
+      "sha": "7a44af7bd68cf3d02fbdfd61a908f52fdc770b29",
+      "size": 1785
+    },
+    {
+      "file": "js/homepage-content.js",
+      "sha": "8828fc06e76f579f2aa6a0bdda7078980756d2c7",
+      "size": 16757
+    },
+    {
+      "file": "js/legal.js",
+      "sha": "45e748acfb7c0b447386f167868c95c20d5e8d08",
+      "size": 620
+    },
+    {
+      "file": "js/modal.js",
+      "sha": "de42c8d79fafdb98735fcda85b67d6a87374e358",
+      "size": 5414
+    },
+    {
+      "file": "js/motion.js",
+      "sha": "6c2ddfeef9b2c6115c779ac5c97b1868aed650b9",
+      "size": 3158
+    },
+    {
+      "file": "js/product-whatsapp.js",
+      "sha": "6a755e63f147f21715e90ffd76de9cd7c210113b",
+      "size": 3774
+    },
+    {
+      "file": "js/reference-mobile-dock.js",
+      "sha": "b69887340e58400e31987b031146fab7d906ec8e",
+      "size": 1451
+    },
+    {
+      "file": "js/reviews.js",
+      "sha": "d46778064c35735d74cf3f210f95869168beb231",
+      "size": 2598
+    },
+    {
+      "file": "js/security.js",
+      "sha": "cb7d0493e0b05aa5a996d309316daf6d66290f46",
+      "size": 21691
+    },
+    {
+      "file": "js/services/auth-service.js",
+      "sha": "d5d51e9a52af9d6c6770b5e7de18380d87d68164",
+      "size": 7592
+    },
+    {
+      "file": "js/services/customer-service.js",
+      "sha": "6c998432758f4c0eb5f7775ca802c400b5587f00",
+      "size": 1811
+    },
+    {
+      "file": "js/services/design-file-validation.js",
+      "sha": "8529013db444600ae27882ea95d4904d41636f57",
+      "size": 3097
+    },
+    {
+      "file": "js/services/newsletter-service.js",
+      "sha": "44629399743af0c4d438b93bfb5e2b08bb23a36c",
+      "size": 637
+    },
+    {
+      "file": "js/services/order-service.js",
+      "sha": "e8e8d19a7e99a87ce43d44b7f4ec406989f43070",
+      "size": 6674
+    },
+    {
+      "file": "js/services/product-service.js",
+      "sha": "3044bbc480e562ba69378cbc81941481a92c63ee",
+      "size": 5194
+    },
+    {
+      "file": "js/services/profile-service.js",
+      "sha": "a91af4705e9e9baac8fdfd8631e71f0be291f6bb",
+      "size": 923
+    },
+    {
+      "file": "js/services/query-utils.js",
+      "sha": "5fffb274f0b42ea475eba8da4f336a1ac3609149",
+      "size": 456
+    },
+    {
+      "file": "js/services/realtime-service.js",
+      "sha": "5ba2b4191bfbaca3ae852fdc63c5442ab7042710",
+      "size": 598
+    },
+    {
+      "file": "js/services/review-service.js",
+      "sha": "30f182d3cba1b060b6258a234ec34fff23ad9aa5",
+      "size": 2351
+    },
+    {
+      "file": "js/services/site-settings-service.js",
+      "sha": "7c9d60d03d3fb5f4deecd3378a985cd0c72e1597",
+      "size": 15057
+    },
+    {
+      "file": "js/services/storage-service.js",
+      "sha": "a9c5dd6bf7424ade2f1d060c91a3469e196b70bd",
+      "size": 4823
+    },
+    {
+      "file": "js/site-settings.js",
+      "sha": "6e0bdc552097e4b7976b6cc946c38cb2f675fbd3",
+      "size": 16570
+    },
+    {
+      "file": "js/state.js",
+      "sha": "6af7f09c0aeee8b1cd5204e48646ef401f46f4d6",
+      "size": 5295
+    },
+    {
+      "file": "js/ui.js",
+      "sha": "f2052709eb6f05b6812f455fbceacd5ea13c02ef",
+      "size": 7369
+    },
+    {
+      "file": "js/vendor/QRCODE-GENERATOR-LICENSE.txt",
+      "sha": "e72e5cb144f2d0a81acb2f93dc6ed880f0e1a2c8",
+      "size": 1088
+    },
+    {
+      "file": "js/vendor/qrcode-generator-2.0.4.js",
+      "sha": "f5afae5b15e15d8bf73e4a9831487e7ddaf56d99",
+      "size": 58618
+    },
+    {
+      "file": "og-cover.png",
+      "sha": "7c5e9ff61b2ef902b3e9988c597240219f8578cf",
+      "size": 25558
+    },
+    {
+      "file": "package.json",
+      "sha": "2c228979d5cfe59740dabc29ad8965756169fe05",
+      "size": 1377
+    },
+    {
+      "file": "public/images/custom-order-background-dark.webp",
+      "sha": "b42b1f3a4f5dcc96f85b63ac81f06ed7645cdc97",
+      "size": 53640
+    },
+    {
+      "file": "public/images/custom-order-background-light.webp",
+      "sha": "b3da4d6a1da53a54c37b5123b006aeb4ec0f8a25",
+      "size": 52030
+    },
+    {
+      "file": "public/images/custom-order-dark.webp",
+      "sha": "8b4a80e00adc11d8ca0b8aa7fcecba867b4742f2",
+      "size": 59828
+    },
+    {
+      "file": "public/images/custom-order-light.webp",
+      "sha": "81847d7c804aece2300b8f1f25713de23832e4d8",
+      "size": 60844
+    },
+    {
+      "file": "public/images/hero-warm-gift-desktop.jpg",
+      "sha": "a49115bb6d23db5666aad7f99e47e5e35c878c80",
+      "size": 2081775
+    },
+    {
+      "file": "public/images/hero-warm-gift-mobile.webp",
+      "sha": "daf7956115691eb3c54a5ed4ce57afa69a323202",
+      "size": 177442
+    },
+    {
+      "file": "robot-icon.svg",
+      "sha": "7981b8722e73f4aeecab5895690ee61f17189fa7",
+      "size": 751
+    },
+    {
+      "file": "scripts/build-preview.mjs",
+      "sha": "40a1cc92007f38b5f7cc6b306a0c0701392c3734",
+      "size": 10405
+    },
+    {
+      "file": "vercel.json",
+      "sha": "4deecd99a607ddce47b1766e52ebdf3506bc5088",
+      "size": 2157
+    }
+  ]
+}
