@@ -138,8 +138,9 @@ export const orderService = {
     async setStatus(id, status) {
         if (!Number.isInteger(Number(id)) || Number(id) <= 0) throw new Error('INVALID_ORDER');
         if (!isAllowedOrderStatus(status)) throw new Error('INVALID_ORDER');
-        const { data, error } = await sb.from('orders').update({ status }).eq('id', id).select('id,order_code,status,created_at,total,customer_name,customer_phone,customer_email,delivery,address,address_unknown,gift_wrap,user_id,order_items(id,product_id,product_name,qty,price,customization)').single();
+        const { data, error } = await sb.rpc('admin_set_order_status_v1', {p_order_id:Number(id),p_status:status});
         if (error) throw error;
-        return mapOrderRow(data);
+        if (Number(data?.id)!==Number(id) || data?.status!==status) throw new Error('ORDER_STATUS_UNCONFIRMED');
+        return {id:Number(data.id),status:data.status,stockRestored:data.stock_restored===true};
     }
 };
