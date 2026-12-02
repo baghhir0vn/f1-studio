@@ -13,4 +13,4 @@ const CONFIG = {
     delivery: { pickup: 0, ganja: 3, region: 5 },
     giftWrap: 5
 };
-export { sb, CONFIG };
+export { sb, CONFIG, SUPABASE_URL };
