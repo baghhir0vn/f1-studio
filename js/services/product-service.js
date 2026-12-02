@@ -1,11 +1,11 @@
-import { sb } from '../config.js';
+import { sb, SUPABASE_URL } from '../config.js';
 import { safeResourceUrl } from '../security.js';
 const PRODUCT_COLUMNS = 'id,name,price,cat,image,images,emoji,badge,material,size,production_time,stock,stock_quantity,description,tags,customizable,updated_at';
 const PRODUCT_IMAGE_EXTERNAL_ORIGINS = new Set([
-    'https://rfkqxiwbicjsszjbdhzd.supabase.co',
+    new URL(SUPABASE_URL).origin,
     'https://images.pexels.com'
 ]);
-function resolveProductImage(value) {
+export function resolveProductImage(value) {
     const url = safeResourceUrl(value, { allowData: false, allowBlob: false, allowRelative: true });
     if (!url) return '';
     try {
@@ -53,6 +53,9 @@ function validateProductPayload(x) {
     if (!Array.isArray(x.tags) || x.tags.length > 30 || x.tags.some(v => String(v).length > 80)) throw new Error('INVALID_PRODUCT');
 }
 const writePayload = x => {
+    if(x.price==null || String(x.price).trim()==='' || !Number.isFinite(Number(x.price)) || Number(x.price)<0 || Number(x.price)>10000000) throw new Error('INVALID_PRODUCT');
+    if(x.image && !resolveProductImage(x.image)) throw new Error('INVALID_IMAGE_URL');
+    if(x.images && (!Array.isArray(x.images) || x.images.length>6 || x.images.some(url=>!resolveProductImage(url)))) throw new Error('INVALID_IMAGE_URL');
     const images = Array.isArray(x.images) ? x.images.filter(Boolean).slice(0, 6) : [];
     return {
         name: String(x.name || '').trim(),
@@ -97,8 +100,8 @@ export const productService = {
     },
     async remove(id) {
         if (!Number.isInteger(Number(id)) || Number(id) <= 0) throw new Error('INVALID_PRODUCT');
-        const { error } = await sb.from('products').delete().eq('id', id);
-        if (error) throw error;
+        const { data, error } = await sb.from('products').delete().eq('id', id).select('id').single();
+        if (error || !data || Number(data.id)!==Number(id)) throw error || new Error('PRODUCT_DELETE_NOT_CONFIRMED');
         return { ok: true };
     }
 };
