@@ -4,7 +4,7 @@ import { initTheme, initUiGlobalEvents, toggleTheme, toggleMobileMenu, closeMobi
 import { openDialog, closeDialog, initModalManager } from './modal.js';
 import { initSiteSettings } from './site-settings.js?v=6';
 import { initHomepageContent } from './homepage-content.js?v=3';
-import { initCatalog } from './catalog.js?v=143';
+import { initCatalog } from './catalog.js?v=144';
 import { initCategoryPage } from './category-page.js';
 import { initAuth } from './auth.js?v=142';
 import { initCustomization } from './customization.js';
