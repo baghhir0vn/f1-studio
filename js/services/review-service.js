@@ -5,7 +5,7 @@ import { isAllowedReviewStatus } from '../security.js';
 export function mapReviewRow(r) {
     return { id: r.id, author: r.author, stars: r.stars, text: r.text, status: r.status, createdAt: r.created_at, isExample: false };
 }
-const REVIEW_COLUMNS = 'id,author,stars,text,status,created_at,user_id';
+const REVIEW_COLUMNS = 'id,author,stars,text,status,created_at';
 export const reviewService = {
     async listApproved() {
         const { data, error } = await sb.from('reviews').select(REVIEW_COLUMNS)
