@@ -29,7 +29,7 @@ const jsFiles = [
   "js/admin-orders.js", "js/admin-products.js", "js/admin-reviews.js", "js/admin-shared.js", "js/admin.js",
   "js/api.js", "js/app.js", "js/auth.js", "js/cart.js", "js/catalog.js", "js/category-page.js", "js/chat.js",
   "js/config.js", "js/customization.js", "js/design-studio.js", "js/design-templates.js", "js/events.js",
-  "js/homepage-content.js", "js/legal.js", "js/modal.js", "js/motion.js", "js/product-whatsapp.js",
+  "js/homepage-content.js", "js/legal.js", "js/modal.js", "js/motion.js", "js/product-whatsapp.js", "js/product-gallery.js",
   "js/reference-mobile-dock.js", "js/reviews.js", "js/security.js", "js/services/auth-service.js",
   "js/services/customer-service.js", "js/services/design-file-validation.js", "js/services/newsletter-service.js",
   "js/services/order-service.js", "js/services/product-service.js", "js/services/profile-service.js",
@@ -53,8 +53,9 @@ const mobileFiles = [
 ];
 const licenseFile = "js/vendor/QRCODE-GENERATOR-LICENSE.txt";
 const baseAllowed = new Set([...rootFiles, ...cssFiles, ...jsFiles, ...assetFiles, licenseFile]);
-const allowed = new Set([...baseAllowed, ...mobileFiles]);
-if (baseAllowed.size !== 90 || mobileFiles.length !== 2 || allowed.size !== 92) {
+const galleryQaFiles = process.env.VERCEL_ENV === "preview" ? ["gallery-test.html","js/gallery-test.js"] : [];
+const allowed = new Set([...baseAllowed, ...mobileFiles, ...galleryQaFiles]);
+if (baseAllowed.size !== 91 || mobileFiles.length !== 2 || allowed.size !== 93 + galleryQaFiles.length) {
   throw new Error("Unexpected static manifest size.");
 }
 
@@ -186,6 +187,6 @@ if (findings.length) throw new Error("Secret-pattern scan failed: " + findings.m
 
 console.log("Static output audit: PASS");
 console.log("Secret-pattern scan: PASS (" + textFiles.length + " text files scanned)");
-console.log("Baseline allowlist plus custom-order files: PASS (90 files); mobile additions: 2; total: " + outputFiles.length);
+console.log("Baseline allowlist plus shared gallery: PASS (91 files); mobile additions: 2; total: " + outputFiles.length);
 console.log("Public files (" + outputFiles.length + "):");
 for (const file of outputFiles) console.log("  " + file);
