@@ -189,3 +189,30 @@ console.log("Secret-pattern scan: PASS (" + textFiles.length + " text files scan
 console.log("Baseline allowlist plus custom-order files: PASS (90 files); mobile additions: 2; total: " + outputFiles.length);
 console.log("Public files (" + outputFiles.length + "):");
 for (const file of outputFiles) console.log("  " + file);
+
+// Build-time QA on the existing credentialed, isolated Preview only.
+// No secrets or provider responses are printed; no order is created.
+if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "security/preview-order-spam-gateway-20261120") {
+  const url = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
+  const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const captcha = process.env.TURNSTILE_SECRET_KEY;
+  if (url !== "https://dlwjkcqoclvlsyjmrjec.supabase.co" || !key || !captcha) {
+    throw new Error("Isolated checkout QA: missing or incorrect Preview configuration");
+  }
+  let dbOk = false;
+  let captchaOk = false;
+  try {
+    const headers = { apikey: key };
+    if (!key.startsWith("sb_secret_")) headers.Authorization = "Bearer " + key;
+    const db = await fetch(url + "/rest/v1/products?select=id&limit=1", {headers, signal: AbortSignal.timeout(8000)});
+    dbOk = db.ok && Array.isArray(await db.json());
+    const response = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+      method:"POST", body: new URLSearchParams({secret:captcha,response:"invalid-preview-qa-token"}),
+      signal:AbortSignal.timeout(8000)
+    });
+    const result = await response.json();
+    captchaOk = response.ok && result.success === false && (result["error-codes"] || []).includes("invalid-input-response") && !(result["error-codes"] || []).includes("invalid-input-secret");
+  } catch { throw new Error("Isolated checkout QA: provider connection failed"); }
+  if (!dbOk || !captchaOk) throw new Error("Isolated checkout QA: provider verification failed");
+  console.log("Isolated checkout QA: database read and invalid CAPTCHA rejection PASS");
+}
