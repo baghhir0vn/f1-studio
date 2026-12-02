@@ -1,0 +1,39 @@
+{
+  "base": "dpl_5XzbikEQRQYj6jCVgLNJnWr8ftWf",
+  "changes": [
+    {
+      "path": "js/catalog.js",
+      "sha": "b9bdbfd77cf1b284156961b8861599c64b02dd44",
+      "size": 44428
+    },
+    {
+      "path": "css/product-whatsapp.css",
+      "sha": "fa02f20aae7902300c0cb8c86ff924fb4ed9b7fe",
+      "size": 7495
+    },
+    {
+      "path": "js/app.js",
+      "sha": "49d0e0c0fd5337428893f0539d3f8a7bb0621ccf",
+      "size": 2792
+    },
+    {
+      "path": "index.html",
+      "sha": "4ab7b5673f230d37a2eca4a1ed6ab24728a1be04",
+      "size": 167176
+    }
+  ],
+  "sourceAnchors": {
+    "catalogStart": "        if(gallery.length===1){",
+    "catalogEnd": "\\r\\n    }\\r\\n    function toggleFav",
+    "galleryRef": "ac1f851bd3b8d19b85af7a27426a6234b7fb22f7",
+    "galleryFile": "js/product-gallery.js",
+    "cssMarker": "/* Product detail carousel",
+    "appVersion": "142 -> 145",
+    "entryVersion": "147 -> 150",
+    "cssVersion": "2 -> 4"
+  },
+  "testOnlyOverrides": [
+    "js/config.js",
+    "vercel.json"
+  ]
+}
