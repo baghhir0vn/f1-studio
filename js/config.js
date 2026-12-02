@@ -4,6 +4,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, 
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
 const CONFIG = {
+    securityPreview: true,
     siteUrl: "https://f1studio-nine.vercel.app",
     turnstileSiteKey: "0x4AAAAAAFbyWLVOPCNWcSJj",
     instagram: "https://instagram.com/f1_studio",
