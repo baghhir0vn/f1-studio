@@ -1,5 +1,5 @@
-const SUPABASE_URL = "https://rfkqxiwbicjsszjbdhzd.supabase.co";
-const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_BwBmKpfKD1sgcdu2JGZIww_zjX_ATsM";
+const SUPABASE_URL = "https://dlwjkcqoclvlsyjmrjec.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Nz8cVam4KPjub1Su8ZiSYA_XhulciZv";
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
 });
