@@ -5,7 +5,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, 
 });
 const CONFIG = {
     securityPreview: true,
-    siteUrl: "https://f1studio-nine.vercel.app",
+    siteUrl: window.location.origin,
     turnstileSiteKey: "0x4AAAAAAFbyWLVOPCNWcSJj",
     instagram: "https://instagram.com/f1_studio",
     tiktok: "https://tiktok.com/@f1_studio",
@@ -13,4 +13,4 @@ const CONFIG = {
     delivery: { pickup: 0, ganja: 3, region: 5 },
     giftWrap: 5
 };
-export { sb, CONFIG };
+export { sb, CONFIG, SUPABASE_URL };
