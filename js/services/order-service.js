@@ -34,8 +34,8 @@ export const orderService = {
     async create(body = {}) {
         const { data: userData } = await sb.auth.getUser();
         const customer = body?.customer && typeof body.customer === 'object' ? body.customer : {};
-        const rawItems = Array.isArray(body.items) ? body.items.slice(0, 50) : [];
-        if (!rawItems.length) throw new Error('INVALID_ORDER_ITEMS');
+        const rawItems = Array.isArray(body.items) ? body.items : [];
+        if (!rawItems.length || rawItems.length > 50) throw new Error('INVALID_ORDER_ITEMS');
         const allowedDelivery = new Set(['pickup','ganja','region']);
         const delivery = String(body.delivery || 'pickup');
         if (!allowedDelivery.has(delivery)) throw new Error('INVALID_ORDER');
@@ -43,7 +43,7 @@ export const orderService = {
         if (cleanEmail && (cleanEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail))) throw new Error('INVALID_ORDER');
         const items = rawItems.map((item) => {
             const productId = Number(item?.productId ?? item?.id);
-            const qty = Math.floor(Number(item?.qty));
+            const qty = Number(item?.qty);
             if (!Number.isInteger(productId) || productId <= 0 || !Number.isInteger(qty) || qty < 1 || qty > 99) throw new Error('INVALID_ORDER_ITEMS');
             let customization = null;
             if (item?.customization && typeof item.customization === 'object' && !Array.isArray(item.customization)) {
@@ -78,19 +78,55 @@ export const orderService = {
             gift_wrap: !!body.giftWrap,
             user_id: userData.user?.id || null
         };
-        const { data, error } = await sb.rpc('create_order', {
-            p_items: payload.items,
-            p_customer_name: payload.customer_name,
-            p_customer_phone: payload.customer_phone,
-            p_customer_email: payload.customer_email,
-            p_delivery: payload.delivery,
-            p_address: payload.address,
-            p_address_unknown: payload.address_unknown,
-            p_gift_wrap: payload.gift_wrap
+        // All order writes go through the server-verified checkout gateway.
+        // Never fall back to the old anonymous Supabase RPC if the API fails.
+        const captchaToken = String(body.captchaToken || '').trim();
+        if (!captchaToken) throw new Error('CAPTCHA_REQUIRED');
+        const { data: sessionData } = await sb.auth.getSession();
+        const accessToken = userData.user ? sessionData?.session?.access_token : '';
+        if (userData.user && !accessToken) throw new Error('AUTH_REQUIRED');
+        // Persist only a random UUID indexed by a digest, never the raw customer payload.
+        const fingerprint = JSON.stringify(payload);
+        const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprint));
+        const storageKey = 'f1CheckoutV1:' + Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+        const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+        const getRequestId = () => {
+            let requestId = localStorage.getItem(storageKey);
+            if (!uuidPattern.test(requestId || '')) {
+                requestId = crypto.randomUUID();
+                localStorage.setItem(storageKey,requestId);
+                if (localStorage.getItem(storageKey)!==requestId) throw new Error('CHECKOUT_STORAGE_UNAVAILABLE');
+            }
+            return requestId;
+        };
+        const requestId = navigator.locks?.request
+            ? await navigator.locks.request(storageKey,getRequestId)
+            : getRequestId();
+        const response = await fetch('/api/orders', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {})
+            },
+            cache: 'no-store',
+            body: JSON.stringify({
+                items: payload.items,
+                customer: {
+                    name: payload.customer_name,
+                    phone: payload.customer_phone,
+                    email: payload.customer_email
+                },
+                delivery: payload.delivery,
+                address: payload.address,
+                addressUnknown: payload.address_unknown,
+                giftWrap: payload.gift_wrap,
+                captchaToken, requestId
+            })
         });
-        if (error) throw error;
-        const order = data?.order || data;
-        return { order: { orderCode: order.order_code, status: order.status, total_cents: Math.round(Number(order.total) * 100) } };
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(String(data.error || 'CHECKOUT_TEMPORARILY_UNAVAILABLE'));
+        if (!data.order?.orderCode) throw new Error('ORDER_RESPONSE_INVALID');
+        return { order: data.order, checkoutStorageKey: storageKey, checkoutRequestId: requestId };
     },
     async listAdmin() {
         const data = await fetchAllRows(() => sb.from('orders').select('id,order_code,status,created_at,total,customer_name,customer_phone,customer_email,delivery,address,address_unknown,gift_wrap,user_id,order_items(id,product_id,product_name,qty,price,customization)').order('created_at', { ascending: false }), { pageSize: 1000, maxRows: 25000 });
