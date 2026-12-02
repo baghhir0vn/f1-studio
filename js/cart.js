@@ -23,13 +23,13 @@ export function initCart() {
         if(!lastOrderCode || receiptOwner!==ownerKey()) return;
         const row=document.createElement("div"); row.className="cart-item";
         const info=document.createElement("div"); info.style.flex="1";
-        const label=document.createElement("b"); label.textContent="Son sifariş: "+lastOrderCode;
+        const label=document.createElement("b"); label.textContent=(CONFIG.securityPreview?"Sınaq qəbzi (real sifariş deyil): ":"Son sifariş: ")+lastOrderCode;
         const detail=document.createElement("p");
-        detail.textContent="Sifariş yaradılıb, təsdiq gözləyir. WhatsApp mesajını göndərməyi unutmayın.";
+        detail.textContent=CONFIG.securityPreview?"Sınaq tamamlandı. Bazaya sifariş yazılmadı və WhatsApp mesajı göndərilmədi.":"Sifariş yaradılıb, təsdiq gözləyir. WhatsApp mesajını göndərməyi unutmayın.";
         const retry=document.createElement("button"); retry.type="button"; retry.className="cart-edit";
         retry.textContent="WhatsApp-ı yenidən aç";
         retry.onclick=()=>{
-            const phone=normalizeProductWhatsAppNumber(CONFIG.whatsappNumber);
+            const phone=CONFIG.securityPreview?"12025550100":normalizeProductWhatsAppNumber(CONFIG.whatsappNumber);
             if(!phone || ctx.getSiteSettingsLoadState?.()!=="ready") return showToast("WhatsApp ayarları hazır deyil. Yenidən cəhd edin.");
             const url="https://wa.me/"+phone+"?text="+encodeURIComponent("Salam! F1 Studio sifarişimi dəqiqləşdirmək istəyirəm. Sifariş kodu: "+lastOrderCode);
             if(CONFIG.securityPreview) return showToast("TEST: WhatsApp-a real mesaj göndərilmir.");
@@ -251,7 +251,7 @@ export function initCart() {
         }
         const error=ctx.validateOrder(); if(error) return showToast(error);
         if(s.cart.length>50) return showToast("Bir sifarişdə maksimum 50 məhsul sətri ola bilər.");
-        const whatsappPhone=normalizeProductWhatsAppNumber(CONFIG.whatsappNumber);
+        const whatsappPhone=CONFIG.securityPreview?"12025550100":normalizeProductWhatsAppNumber(CONFIG.whatsappNumber);
         if(!whatsappPhone || ctx.getSiteSettingsLoadState?.()!=="ready") return showToast("WhatsApp ayarları hazır deyil. Bir az sonra yenidən cəhd edin.");
         const button=document.querySelector('button[data-action="checkout"]');
         if(button?.disabled) return;
@@ -298,7 +298,7 @@ export function initCart() {
             }
             if(JSON.stringify(s.cart)!==originalCart || !formUnchanged() || ownerKey()!==originalOwner){popup.close();return showToast("Sifariş məlumatı dəyişdi. Yenidən cəhd edin.");}
             const submittedLines=s.cart.map(i=>({lineId:i.lineId,qty:i.qty,serialized:JSON.stringify(i)}));
-            if(ctx.getSiteSettingsLoadState?.()!=="ready" || normalizeProductWhatsAppNumber(CONFIG.whatsappNumber)!==whatsappPhone){popup.close();return showToast("WhatsApp ayarları dəyişdi. Yenidən cəhd edin.");}
+            if(ctx.getSiteSettingsLoadState?.()!=="ready" || (!CONFIG.securityPreview && normalizeProductWhatsAppNumber(CONFIG.whatsappNumber)!==whatsappPhone)){popup.close();return showToast("WhatsApp ayarları dəyişdi. Yenidən cəhd edin.");}
             const draftUrl=ctx.buildWhatsAppUrl(whatsappPhone,"");
             if(!draftUrl || new URL(draftUrl).origin!=="https://wa.me" || new URL(draftUrl).pathname!=="/"+whatsappPhone){popup.close();return showToast("WhatsApp keçidi hazırlana bilmədi. Sifariş yaradılmadı.");}
             requestStarted=true;
@@ -329,7 +329,7 @@ export function initCart() {
             ctx.renderCart();
             if(!popup.closed){try{if(CONFIG.securityPreview) popup.close(); else popup.location=url.toString();}catch(_){try{popup.close();}catch(_){}}}
             try{await ctx.renderOrderHistory();}catch(_){}
-            showToast("Sifariş "+createdOrderCode+" yaradıldı. Təsdiq üçün WhatsApp mesajını göndərin.");
+            showToast(CONFIG.securityPreview?"TEST: Səbət və sifariş sınağı tamamlandı. Real sifariş yaradılmadı.":"Sifariş "+createdOrderCode+" yaradıldı. Təsdiq üçün WhatsApp mesajını göndərin.");
         } catch(e) {
             try{popup.close();}catch(_){}
             if(createdOrderCode && lastOrderCode===createdOrderCode){
