@@ -30,8 +30,28 @@ export function initCart() {
         box.innerHTML="";
         if(!s.cart.length){ box.innerHTML='<p style="text-align:center;color:var(--muted);padding:30px 0;">Səbətiniz hazırda boşdur.</p>'; }
         s.cart.forEach(i=>{
-            const p=ctx.getProduct(i.id); if(!p) return;
+            const p=s.serverCatalogReady ? ctx.getProduct(i.id) : null;
             const row=document.createElement("div"); row.className="cart-item";
+            if(!p){
+                const info=document.createElement("div"); info.style.flex="1";
+                const label=document.createElement("b");
+                label.textContent=s.serverCatalogReady ? "Məhsul artıq mövcud deyil" : "Məhsul məlumatı gözlənilir";
+                const detail=document.createElement("p");
+                detail.textContent=s.serverCatalogReady ? "Sifarişi davam etdirmək üçün bu məhsulu səbətdən çıxarın." : "Kataloqu yenilədikdən sonra məhsulun vəziyyəti yoxlanılacaq.";
+                info.append(label,detail);
+                if(s.serverCatalogReady){
+                    const remove=document.createElement("button");
+                    remove.type="button"; remove.className="cart-edit";
+                    remove.textContent="Səbətdən çıxar";
+                    remove.onclick=()=>{
+                        // Preserve uploaded design files; removal here only affects the local cart.
+                        s.cart=s.cart.filter(line=>line.lineId!==i.lineId);
+                        ctx.saveCart(); ctx.renderCart();
+                    };
+                    info.appendChild(remove);
+                }
+                row.appendChild(info); box.appendChild(row); return;
+            }
             const mini=document.createElement("div"); mini.className="mini"; ctx.renderProductMedia(mini,p); row.appendChild(mini);
             const info=document.createElement("div"); info.style.flex="1";
             const name=document.createElement("b"); name.textContent=p.name; info.appendChild(name);
@@ -83,7 +103,8 @@ export function initCart() {
         if(document.getElementById("giftWrap").checked && s.cart.length) total += CONFIG.giftWrap;
         const select=document.getElementById("deliveryOption");
         if(select && s.cart.length) total += CONFIG.delivery[select.value] || 0;
-        document.getElementById("total").textContent=s.cart.length?`Cəmi: ${money(total)}`:"";
+        const incomplete=s.cart.length && (!s.serverCatalogReady || s.cart.some(i=>!ctx.getProduct(i.id)));
+        document.getElementById("total").textContent=incomplete?"Cəmi: məhsullar yoxlanılmalıdır":s.cart.length?`Cəmi: ${money(total)}`:"";
     }
     function validateCartStock(){
         const totals=new Map();
@@ -206,11 +227,17 @@ export function initCart() {
         const address=delivery==="pickup"?"":(unknown?"":document.getElementById("address").value.trim());
         try {
             await ctx.loadServerProducts?.(true);
+            if(!s.serverCatalogReady){
+                popup.close();
+                ctx.renderCart();
+                return showToast("Aktual kataloq yoxlanılmadı. Sifariş yaradılmadı. Yenidən cəhd edin.");
+            }
             ctx.normalizeCartLines?.();
             if(!s.cart.length){ popup.close(); return showToast("Səbət yenilənib və artıq boşdur."); }
             const stockCheck=ctx.validateCartStock();
             if(!stockCheck.ok){
                 popup.close();
+                ctx.renderCart();
                 return showToast(stockCheck.message);
             }
             if(s.authUser){
