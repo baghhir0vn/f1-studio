@@ -76,7 +76,7 @@
 <meta name="robots" content="noindex,nofollow">
 </head>
 <body class="f1-home">
-<div role="status" style="padding:8px 12px;background:#293244;color:#fff;text-align:center;font-size:12px;">TEST MÜHİTİ — nümunə məhsullar; sifariş və WhatsApp göndərişi simulyasiyadır.</div>
+<div role="status" style="padding:8px 12px;background:#293244;color:#fff;text-align:center;font-size:12px;">TEST MÜHİTİ — gateway sınağı; yalnız test bazası; real WhatsApp göndərişi yoxdur.</div>
 <div class="announcement-bar" id="announcementBar" aria-hidden="true">
   10 ildən artıqdır xidmətinizdəyik.
 </div>
@@ -1193,7 +1193,11 @@
 
             <button id="logoutBtn" class="btn-login auth-primary-button" type="button" data-auth-element="logout" data-action="logoutProfile" hidden>Hesabdan çıx</button>
             <div id="profileStatus" class="account-badge" data-auth-element="account-status" hidden></div>
-          </form>
+                      <div class="checkout-captcha" aria-label="Sifariş təhlükəsizlik yoxlaması" style="padding:12px 0">
+                <div id="checkoutCaptchaWidget"></div>
+                <p id="checkoutCaptchaStatus" role="status" aria-live="polite" style="font-size:12px;margin:6px 0 0">Sifarişi davam etdirmək üçün təhlükəsizlik yoxlamasını tamamlayın.</p>
+            </div>
+</form>
           <div class="order-history" id="orderHistory" data-auth-element="account-history" hidden></div>
         </div>
       </section>
@@ -1660,7 +1664,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0"></script>
 <script defer src="js/vendor/qrcode-generator-2.0.4.js"></script>
 <noscript><div style="padding:16px;background:#fff1f2;color:#7f1d1d;text-align:center;font-family:system-ui">Bu saytın sifariş və məhsul funksiyaları üçün JavaScript aktiv olmalıdır.</div></noscript>
-    <script type="module" src="js/app.js?v=150"></script>
+    <script type="module" src="js/app.js?v=151"></script>
     <script type="module" src="js/reference-mobile-dock.js?v=1"></script>
 </body>
 </html>
