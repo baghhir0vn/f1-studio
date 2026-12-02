@@ -129,7 +129,7 @@ try {
   assert.match(build.stdout, /Secret-pattern scan: PASS/);
   const outputRoot = path.join(tempRoot, 'dist');
   const outputFiles = await listFiles(outputRoot);
-  assert.equal(outputFiles.length, 92, 'Built public output count must match the reviewed allowlist.');
+  assert.equal(outputFiles.length, 93, 'Built public output count must match the reviewed allowlist.');
   for (const forbidden of outputFiles.filter(file => /(?:^|\/)(?:qa|tools|\.env|.*\.sql|PRODUCTION-GATE\.md|SECURITY-README\.md)(?:\/|$)/i.test(file))) {
     assert.fail(`Internal or audit material entered the public build: ${forbidden}`);
   }
@@ -153,7 +153,7 @@ try {
     assert.equal(bytes.toString('ascii', 0, 4), 'RIFF', `Invalid WebP header: ${asset}`);
     assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', `Invalid WebP signature: ${asset}`);
   }
-  console.log('PASS: isolated static allowlist build (92 public files); QA, SQL, internal documents, and secrets excluded.');
+  console.log('PASS: isolated static allowlist build (93 public files); QA, SQL, internal documents, and secrets excluded.');
   console.log('PASS: four custom-order WebP assets are present and correctly encoded.');
 } finally {
   if (tempRoot) {
