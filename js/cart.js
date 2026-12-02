@@ -32,6 +32,7 @@ export function initCart() {
             const phone=normalizeProductWhatsAppNumber(CONFIG.whatsappNumber);
             if(!phone || ctx.getSiteSettingsLoadState?.()!=="ready") return showToast("WhatsApp ayarları hazır deyil. Yenidən cəhd edin.");
             const url="https://wa.me/"+phone+"?text="+encodeURIComponent("Salam! F1 Studio sifarişimi dəqiqləşdirmək istəyirəm. Sifariş kodu: "+lastOrderCode);
+            if(CONFIG.securityPreview) return showToast("TEST: WhatsApp-a real mesaj göndərilmir.");
             window.open(url,"_blank","noopener,noreferrer");
         };
         const dismiss=document.createElement("button"); dismiss.type="button"; dismiss.className="cart-edit";
@@ -326,7 +327,7 @@ export function initCart() {
                 ["name","phone","address"].forEach(id=>document.getElementById(id).value="");
             }
             ctx.renderCart();
-            if(!popup.closed){try{popup.location=url.toString();}catch(_){try{popup.close();}catch(_){}}}
+            if(!popup.closed){try{if(CONFIG.securityPreview) popup.close(); else popup.location=url.toString();}catch(_){try{popup.close();}catch(_){}}}
             try{await ctx.renderOrderHistory();}catch(_){}
             showToast("Sifariş "+createdOrderCode+" yaradıldı. Təsdiq üçün WhatsApp mesajını göndərin.");
         } catch(e) {
