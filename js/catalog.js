@@ -330,6 +330,7 @@ export function initCatalog() {
     }
     function renderProductMedia(box, p, large=false) {
         box.innerHTML="";
+        box.classList.remove("media-loading");
         const gallery=(Array.isArray(p.images)&&p.images.length?p.images:[p.image]).map(url=>safeResourceUrl(url,{allowData:false,allowBlob:false,allowRelative:true})).filter(Boolean).slice(0,6);
         if (large) {
             const note = box.parentElement.querySelector(".product-modal-gallery-note");
@@ -344,48 +345,116 @@ export function initCatalog() {
             box.classList.add("media-loading");
             img.alt=p.name; img.loading="lazy"; img.decoding="async";
             img.style.cssText="width:100%;height:100%;object-fit:cover";
-            img.onload=()=>box.classList.remove("media-loading");
-            img.onerror=()=>{box.classList.remove("media-loading");box.innerHTML=`<div class="product-media-fallback"><div class="emoji">${escapeHTML(p.emoji)}</div><span>Foto faylı açılmadı</span></div>`;};
+            img.onload=()=>{if(box.contains(img))box.classList.remove("media-loading");};
+            img.onerror=()=>{if(!box.contains(img))return;box.classList.remove("media-loading");box.innerHTML=`<div class="product-media-fallback"><div class="emoji">${escapeHTML(p.emoji)}</div><span>Foto faylı açılmadı</span></div>`;};
             img.src=gallery[0];
             box.appendChild(img);
             return;
         }
-        if(gallery.length===1){
-            const main=document.createElement("div"); main.className="product-gallery-main media-loading";
-            const img=document.createElement("img"); img.alt=p.name; img.loading=large?"eager":"lazy"; img.decoding="async"; if(large) img.fetchPriority="high";
-            img.onload=()=>main.classList.remove("media-loading");
-            img.onerror=()=>{main.classList.remove("media-loading");main.innerHTML=`<div class="product-media-fallback"><div class="emoji">${escapeHTML(p.emoji)}</div><span>Foto faylı açılmadı</span></div>`;};
-            img.src=gallery[0];
-            main.appendChild(img); box.appendChild(main); return;
+        // Native horizontal scrolling keeps vertical modal scrolling available.
+        const main=document.createElement("div");
+        main.className="product-gallery-main product-gallery-carousel";
+        const track=document.createElement("div");
+        track.className="product-gallery-track";
+        track.tabIndex=0;
+        track.setAttribute("role","region");
+        track.setAttribute("aria-label",p.name+" — məhsul şəkilləri");
+        const count=document.createElement("span");
+        count.className="product-gallery-count";
+        count.setAttribute("role","status");
+        count.setAttribute("aria-live","polite");
+        const controls=document.createElement("div");
+        controls.className="product-gallery-controls";
+        const prev=document.createElement("button");
+        const next=document.createElement("button");
+        for(const [button,label,symbol] of [[prev,"Əvvəlki şəkil","‹"],[next,"Növbəti şəkil","›"]]){
+            button.type="button";
+            button.className="product-gallery-arrow";
+            button.textContent=symbol;
+            button.setAttribute("aria-label",label);
         }
-        const main=document.createElement("div"); main.className="product-gallery-main media-loading";
-        const img=document.createElement("img"); img.alt=p.name; img.loading=large?"eager":"lazy"; img.decoding="async"; if(large) img.fetchPriority="high";
-        img.onload=()=>main.classList.remove("media-loading");
-        img.onerror=()=>{main.classList.remove("media-loading");main.innerHTML=`<div class="product-media-fallback"><div class="emoji">${escapeHTML(p.emoji)}</div><span>Foto faylı açılmadı</span></div>`;};
-        img.src=gallery[0]; main.appendChild(img);
-        const nav=document.createElement("div"); nav.className="product-gallery-nav";
-        const prev=document.createElement("button"); prev.type="button"; prev.textContent="‹"; prev.setAttribute("aria-label","Əvvəlki şəkil");
-        const next=document.createElement("button"); next.type="button"; next.textContent="›"; next.setAttribute("aria-label","Növbəti şəkil"); nav.append(prev,next); main.appendChild(nav); box.appendChild(main);
-        const thumbs=document.createElement("div"); thumbs.className="product-gallery-thumbs"; box.appendChild(thumbs);
+        const dots=document.createElement("div");
+        dots.className="product-gallery-dots";
+        controls.append(prev,dots,next);
         let current=0;
-        const show=idx=>{
-            current=(idx+gallery.length)%gallery.length;
-            main.classList.add("media-loading");
-            img.onload=()=>main.classList.remove("media-loading");
-            img.src=gallery[current];
-            img.alt=`${p.name} — şəkil ${current+1}`;
-            [...thumbs.children].forEach((el,i)=>el.classList.toggle("active",i===current));
-        };
-        prev.onclick=()=>show(current-1); next.onclick=()=>show(current+1);
-        gallery.forEach((url,i)=>{
-            const b=document.createElement("button");
-            b.type="button"; b.className=`product-gallery-thumb${i===0?" active":""}`; b.title=`Şəkil ${i+1}`;
-            const t=document.createElement("img"); t.alt=`${p.name} şəkil ${i+1}`; t.loading="lazy"; t.decoding="async";
-            b.classList.add("thumb-loading");
-            t.onload=()=>b.classList.remove("thumb-loading");
-            t.onerror=()=>b.classList.remove("thumb-loading");
-            t.src=url; b.appendChild(t); b.onclick=()=>show(i); thumbs.appendChild(b);
+        const slides=[];
+        const indicators=[];
+        function loadSlide(index){
+            const slide=slides[index];
+            if(!slide || slide.loaded) return;
+            slide.loaded=true;
+            const image=document.createElement("img");
+            image.alt=p.name+" — şəkil "+(index+1);
+            image.loading="eager";
+            image.decoding="async";
+            image.fetchPriority=index===0?"high":"low";
+            image.draggable=false;
+            slide.element.classList.add("media-loading");
+            image.onload=()=>slide.element.classList.remove("media-loading");
+            image.onerror=()=>{
+                slide.element.classList.remove("media-loading");
+                const fallback=document.createElement("div");
+                fallback.className="product-media-fallback";
+                fallback.textContent="Foto faylı açılmadı";
+                slide.element.replaceChildren(fallback);
+            };
+            slide.element.appendChild(image);
+            image.src=gallery[index];
+        }
+        function update(index){
+            current=Math.max(0,Math.min(index,gallery.length-1));
+            count.textContent=(current+1)+"/"+gallery.length;
+            prev.disabled=current===0;
+            next.disabled=current===gallery.length-1;
+            indicators.forEach((dot,i)=>{
+                dot.classList.toggle("active",i===current);
+                dot.setAttribute("aria-current",i===current?"true":"false");
+            });
+            loadSlide(current);
+            loadSlide(current+1);
+            loadSlide(current-1);
+        }
+        function go(index){
+            const target=Math.max(0,Math.min(index,gallery.length-1));
+            if(track.clientWidth>0){
+                const left=target*track.clientWidth;
+                // Instant movement prevents repeated clicks during animation
+                // from selecting a stale slide; touch scrolling remains native.
+                if(typeof track.scrollTo==="function") track.scrollTo({left,behavior:"auto"});
+                else track.scrollLeft=left;
+            }
+            update(target);
+        }
+        gallery.forEach((_,index)=>{
+            const slide=document.createElement("div");
+            slide.className="product-gallery-slide";
+            slide.setAttribute("role","group");
+            slide.setAttribute("aria-label",(index+1)+"/"+gallery.length);
+            track.appendChild(slide);
+            slides.push({element:slide,loaded:false});
+            const dot=document.createElement("button");
+            dot.type="button";
+            dot.className="product-gallery-dot";
+            dot.setAttribute("aria-label","Şəkil "+(index+1));
+            dot.onclick=()=>go(index);
+            indicators.push(dot);
+            dots.appendChild(dot);
         });
+        prev.onclick=()=>go(current-1);
+        next.onclick=()=>go(current+1);
+        track.addEventListener("scroll",()=>{
+            if(track.clientWidth>0) update(Math.round(track.scrollLeft/track.clientWidth));
+        },{passive:true});
+        track.addEventListener("keydown",event=>{
+            if(event.key==="ArrowLeft"||event.key==="ArrowRight"||event.key==="Home"||event.key==="End"){
+                event.preventDefault();
+                go(event.key==="Home"?0:event.key==="End"?gallery.length-1:current+(event.key==="ArrowLeft"?-1:1));
+            }
+        });
+        main.append(track,count);
+        box.appendChild(main);
+        if(gallery.length>1) box.appendChild(controls);
+        update(0);
     }
     function toggleFav(id, event) {
         event?.stopPropagation();
