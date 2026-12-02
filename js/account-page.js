@@ -132,12 +132,21 @@ async function renderUploadedAvatar(user) {
         const signedUrl = cached.path === path && cached.userId === user.id && cached.expiresAt > Date.now() + 60000
             ? cached.url
             : await storageService.createCustomerAvatarSignedUrl(path, user.id, 3600);
-        if (!image.isConnected || image.dataset.avatarPath !== path || !signedUrl) return;
+        if (!image.isConnected || image.dataset.avatarPath !== path || s.authUser?.id !== user.id || s.authUser?.avatar_path !== path || !signedUrl) return;
         avatarSignedUrlCache = { path, userId: user.id, url: signedUrl, expiresAt: Date.now() + 3500000 };
-        image.src = signedUrl;
-        image.hidden = false;
         const fallback = image.parentElement?.querySelector('[data-avatar-fallback]');
-        if (fallback) fallback.hidden = true;
+        image.onload = () => {
+            if (!image.isConnected || s.authUser?.id !== user.id || s.authUser?.avatar_path !== path) return;
+            image.hidden = false;
+            if (fallback) fallback.hidden = true;
+        };
+        image.onerror = () => {
+            if (!image.isConnected) return;
+            image.hidden = true;
+            if (fallback) fallback.hidden = false;
+            if (avatarSignedUrlCache.url === signedUrl) avatarSignedUrlCache = {path:'',userId:'',url:'',expiresAt:0};
+        };
+        image.src = signedUrl;
     } catch (_) {
         image.hidden = true;
     }
@@ -446,19 +455,22 @@ export function initAccountPage() {
         if (avatarUpdateInProgress) return;
         avatarUpdateInProgress = true;
         renderAccountDashboard();
-        const previousPath = s.authUser.avatar_path;
+        const userId = s.authUser.id;
         try {
+            const current = await authService.getUser();
+            if(current.error || current.data?.user?.id !== userId || s.authUser?.id !== userId) return;
             const result = await authService.updateProfileAvatar({ avatarTemplate: templateId });
+            if (s.authUser?.id !== userId || result?.user?.id !== userId) return;
+            if (result.user.avatar_template !== templateId || result.user.avatar_path) throw new Error('AVATAR_UPDATE_UNCONFIRMED');
             s.authUser = result.user;
             s.profile = result.user;
             avatarPickerOpen = false;
             renderAccountDashboard();
-            if (previousPath && isSafeCustomerAvatarPath(previousPath, s.authUser.id)) {
-                await storageService.removeCustomerAvatar(previousPath, s.authUser.id).catch(() => {});
-            }
+            avatarSignedUrlCache = {path:'',userId:'',url:'',expiresAt:0};
+            // Retain potentially referenced files until a separate verified cleanup.
             showToast('Profil şəkli yeniləndi.');
         } catch (_) {
-            showToast('Profil şəkli saxlanmadı. Yenidən cəhd edin.');
+            showToast('Profil dəyişikliyi təsdiqlənmədi. Təkrar cəhddən əvvəl səhifəni yeniləyin.');
         } finally {
             avatarUpdateInProgress = false;
             if (!page.hidden) renderAccountDashboard();
@@ -468,33 +480,32 @@ export function initAccountPage() {
     async function uploadAccountAvatar(file) {
         if (!s.authUser?.id || avatarUpdateInProgress) return;
         const userId = s.authUser.id;
-        const previousPath = s.authUser.avatar_path;
         avatarUpdateInProgress = true;
         renderAccountDashboard();
         try {
             const image = await prepareAvatarImage(file);
+            if (s.authUser?.id !== userId) return;
             const path = `avatars/${userId}/${createAvatarUuid()}.webp`;
             await storageService.uploadCustomerAvatar(path, image, userId);
-            let result;
-            try {
-                result = await authService.updateProfileAvatar({ avatarPath: path });
-            } catch (error) {
-                await storageService.removeCustomerAvatar(path, userId).catch(() => {});
-                throw error;
-            }
+            if (s.authUser?.id !== userId) return;
+            // An ambiguous response may follow a committed metadata update.
+            // Do not delete the just-uploaded file on a network/profile-read error.
+            const current = await authService.getUser();
+            if(current.error || current.data?.user?.id !== userId || s.authUser?.id !== userId) return;
+            const result = await authService.updateProfileAvatar({ avatarPath: path });
+            if (s.authUser?.id !== userId || result?.user?.id !== userId) return;
+            if (result.user.avatar_path !== path) throw new Error('AVATAR_UPDATE_UNCONFIRMED');
             s.authUser = result.user;
             s.profile = result.user;
             avatarPickerOpen = false;
             renderAccountDashboard();
-            if (previousPath && previousPath !== path && isSafeCustomerAvatarPath(previousPath, userId)) {
-                await storageService.removeCustomerAvatar(previousPath, userId).catch(() => {});
-            }
+            avatarSignedUrlCache = {path:'',userId:'',url:'',expiresAt:0};
             showToast('Profil şəkli yükləndi.');
         } catch (error) {
             const message = error?.message;
             if (message === 'AVATAR_FILE_TYPE') showToast('JPG, PNG və ya WebP şəkli seçin.');
             else if (message === 'AVATAR_FILE_SIZE') showToast('Şəkil 5 MB-dan kiçik olmalıdır.');
-            else showToast('Şəkil yüklənmədi. Bağlantını yoxlayıb yenidən cəhd edin.');
+            else showToast('Profil şəklinin yenilənməsi təsdiqlənmədi. Təkrar cəhddən əvvəl səhifəni yeniləyin.');
         } finally {
             avatarUpdateInProgress = false;
             if (!page.hidden) renderAccountDashboard();
