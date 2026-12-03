@@ -366,7 +366,7 @@ export function initCart() {
             const result=await ctx.api("/api/orders",{method:"POST",body:JSON.stringify({
                 items:s.cart.map(i=>({productId:Number(i.id),qty:Number(i.qty),customization:i.customization||null})),
                 customer:{name:customerName,phone:customerPhone,email:s.authUser?.email||""},
-                delivery,address,addressUnknown:unknown,giftWrap:isWrap,captchaToken:checkoutCaptchaToken
+                delivery,address,addressUnknown:unknown,giftWrap:isWrap,captchaToken:checkoutCaptchaToken,checkoutLineIds:submittedLines.map(line=>line.lineId)
             })});
             createdOrderCode=String(result?.order?.orderCode||"");
             if(!/^F1-[A-Za-z0-9-]{1,80}$/.test(createdOrderCode)) throw new Error("ORDER_RESPONSE_UNCERTAIN");
