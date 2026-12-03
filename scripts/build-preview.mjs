@@ -1,6 +1,3 @@
-// Draft release: deliberately block Preview builds before copying any production-configured client files.
-if (process.env.VERCEL_ENV !== "production") throw new Error("Checkout release candidate: Production-only build; use isolated handover Preview.");
-if (String(process.env.SUPABASE_URL || "").replace(/\/+$/, "") !== "https://rfkqxiwbicjsszjbdhzd.supabase.co" || !(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY) || !process.env.TURNSTILE_SECRET_KEY) throw new Error("Checkout release candidate: required Production configuration missing.");
 import { copyFile, mkdir, readdir, readFile, lstat } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
@@ -9,6 +6,10 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // Run mock-only gateway contract tests before any static output is copied.
 execFileSync(process.execPath, ["--test", path.join(root, "release/checkout-stage1/gateway.test.mjs")], {stdio:"inherit",env:{PATH:process.env.PATH || ""}});
+// Draft release: deliberately block Preview builds before copying any production-configured client files.
+if (process.env.VERCEL_ENV !== "production") throw new Error("Checkout release candidate: Production-only build; use isolated handover Preview.");
+if (String(process.env.SUPABASE_URL || "").replace(/\/+$/, "") !== "https://rfkqxiwbicjsszjbdhzd.supabase.co" || !(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY) || !process.env.TURNSTILE_SECRET_KEY) throw new Error("Checkout release candidate: required Production configuration missing.");
+
 const dist = path.resolve(root, "dist");
 if (path.relative(root, dist) !== "dist") throw new Error("Unsafe dist output path.");
 try {
