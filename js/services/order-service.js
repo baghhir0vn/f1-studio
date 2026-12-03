@@ -86,9 +86,14 @@ export const orderService = {
         const accessToken = userData.user ? sessionData?.session?.access_token : '';
         if (userData.user && !accessToken) throw new Error('AUTH_REQUIRED');
         // Persist only a random UUID indexed by a digest, never the raw customer payload.
-        const fingerprint = JSON.stringify(payload);
+        // Scope retries to the actual cart lines, not all future identical purchases.
+        const lineIds = body.checkoutLineIds;
+        if (!Array.isArray(lineIds) || lineIds.length !== rawItems.length
+            || lineIds.some(id => typeof id !== 'string' || !/^[A-Za-z0-9._:-]{1,120}$/.test(id))
+            || new Set(lineIds).size !== lineIds.length) throw new Error('INVALID_ORDER_ITEMS');
+        const fingerprint = JSON.stringify({payload, lineIds});
         const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(fingerprint));
-        const storageKey = 'f1CheckoutV1:' + Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+        const storageKey = 'f1CheckoutV2:' + Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
         const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
         const getRequestId = () => {
             let requestId = localStorage.getItem(storageKey);
