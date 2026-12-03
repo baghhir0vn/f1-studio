@@ -1,4 +1,4 @@
-import { createApi } from './api.js';
+import { createApi } from './api.js?v=checkout-stage1-r2';
 import { state, ctx } from './state.js';
 import { initTheme, initUiGlobalEvents, toggleTheme, toggleMobileMenu, closeMobileMenu, subscribeNewsletter } from './ui.js?v=134';
 import { openDialog, closeDialog, initModalManager } from './modal.js';
@@ -8,7 +8,7 @@ import { initCatalog } from './catalog.js?v=143';
 import { initCategoryPage } from './category-page.js';
 import { initAuth } from './auth.js?v=142';
 import { initCustomization } from './customization.js';
-import { initCart } from './cart.js?v=checkout-stage1';
+import { initCart } from './cart.js?v=checkout-stage1-r2';
 import { initChat } from './chat.js';
 import { initAdmin } from './admin.js';
 import { initLegal } from './legal.js';

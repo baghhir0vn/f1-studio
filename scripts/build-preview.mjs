@@ -2,10 +2,13 @@
 if (process.env.VERCEL_ENV !== "production") throw new Error("Checkout release candidate: Production-only build; use isolated handover Preview.");
 if (String(process.env.SUPABASE_URL || "").replace(/\/+$/, "") !== "https://rfkqxiwbicjsszjbdhzd.supabase.co" || !(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY) || !process.env.TURNSTILE_SECRET_KEY) throw new Error("Checkout release candidate: required Production configuration missing.");
 import { copyFile, mkdir, readdir, readFile, lstat } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// Run mock-only gateway contract tests before any static output is copied.
+execFileSync(process.execPath, ["--test", path.join(root, "release/checkout-stage1/gateway.test.mjs")], {stdio:"inherit",env:{PATH:process.env.PATH || ""}});
 const dist = path.resolve(root, "dist");
 if (path.relative(root, dist) !== "dist") throw new Error("Unsafe dist output path.");
 try {
@@ -118,6 +121,9 @@ for (const required of [
 }
 
 const html = await readFile(path.join(dist, "index.html"), "utf8");
+const checkoutApp = await readFile(path.join(dist, "js/app.js"), "utf8");
+const checkoutApi = await readFile(path.join(dist, "js/api.js"), "utf8");
+if (!html.includes("js/app.js?v=checkout-stage1-r2") || !checkoutApp.includes("./api.js?v=checkout-stage1-r2") || !checkoutApp.includes("./cart.js?v=checkout-stage1-r2") || !checkoutApi.includes("./services/order-service.js?v=checkout-stage1-r2")) throw new Error("Checkout module version chain mismatch.");
 if (!html.includes("Created by Ba\u011f\u0131rov") || !html.includes("https://www.instagram.com/baghir0v.n/")) {
   throw new Error("Footer credit or Instagram link is missing.");
 }

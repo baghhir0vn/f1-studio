@@ -1,5 +1,5 @@
 import { productService, mapProductRow } from './services/product-service.js';
-import { orderService, mapOrderRow } from './services/order-service.js';
+import { orderService, mapOrderRow } from './services/order-service.js?v=checkout-stage1-r2';
 import { reviewService, mapReviewRow } from './services/review-service.js';
 import { customerService } from './services/customer-service.js';
 import { authService } from './services/auth-service.js';

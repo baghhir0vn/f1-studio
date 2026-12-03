@@ -10,6 +10,16 @@ const limit = 512 * 1024;
 // This prevents a future deployment configuration mistake from silently writing
 // checkout data to a different Supabase project. No credentials in this map.
 const PRODUCTION_SUPABASE_HOST = 'rfkqxiwbicjsszjbdhzd.supabase.co';
+const LIVE_HOST = 'f1studio-nine.vercel.app';
+// The generated deployment URL is used solely for a non-writing smoke check.
+// Never allow checkout POSTs on arbitrary *.vercel.app hosts.
+const stagedHost = () => String(process.env.VERCEL_URL || '').toLowerCase();
+const isStageRequest = req => {
+  const host = String(req.headers.host || '').toLowerCase();
+  const expected = stagedHost();
+  return process.env.VERCEL_ENV === 'production' && expected !== LIVE_HOST
+    && /^[a-z0-9-]+\.vercel\.app$/.test(expected) && host === expected;
+};
 
 const expectedSupabaseHost = () => process.env.VERCEL_ENV === 'production' ? PRODUCTION_SUPABASE_HOST : null;
 const validSupabaseTarget = raw => {
@@ -69,12 +79,21 @@ async function verifiedUserId(authHeader,serviceKey,supabaseUrl) {
 export default async function handler(req,res) {
   const respond = createSecurityResponder(res, 'checkout');
   const fail = (status, code) => respond(status, {error: code});
+  // Staged production: only report whether the expected configuration is present.
+  // No fetch, database query, CAPTCHA verification, order write or secret disclosure.
+  if (req.method === 'GET' && isStageRequest(req)) {
+    const configured = validSupabaseTarget(getSupabaseUrl())
+      && Boolean(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY)
+      && Boolean(process.env.TURNSTILE_SECRET_KEY);
+    return respond(configured ? 200 : 503, {stage: 'checkout-stage1-r2',
+      configuration: configured ? 'present' : 'unavailable', checkoutWrites: 'disabled'});
+  }
   if (req.method !== 'POST') {
     res.setHeader('Allow','POST');
     return fail(405,'METHOD_NOT_ALLOWED');
   }
   // Reject cross-origin browser submissions and requests missing Origin.
-  if (!sameOrigin(req) || String(req.headers.host||'').toLowerCase() !== 'f1studio-nine.vercel.app') return fail(403,'ORIGIN_REJECTED');
+  if (!sameOrigin(req) || String(req.headers.host||'').toLowerCase() !== LIVE_HOST) return fail(403,'ORIGIN_REJECTED');
   if (!String(req.headers['content-type']||'').toLowerCase().startsWith('application/json')) {
     return fail(415,'UNSUPPORTED_MEDIA_TYPE');
   }
