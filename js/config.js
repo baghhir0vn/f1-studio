@@ -6,7 +6,7 @@ const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, 
 const CONFIG = {
     securityPreview: true,
     siteUrl: window.location.origin,
-    turnstileSiteKey: "0x4AAAAAAFbyWLVOPCNWcSJj",
+    turnstileSiteKey: "0x4AAAAAAGeYy8jl5Uog8mPm",
     instagram: "https://instagram.com/f1_studio",
     tiktok: "https://tiktok.com/@f1_studio",
     whatsappNumber: "",
