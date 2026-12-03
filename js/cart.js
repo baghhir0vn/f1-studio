@@ -262,7 +262,7 @@ export function initCart() {
             const api=await checkoutCaptchaLoading;
             if(checkoutCaptchaId !== null) return;
             checkoutCaptchaId=api.render(container,{
-                sitekey:CONFIG.turnstileSiteKey,
+                sitekey:CONFIG.securityPreview ? "0x4AAAAAAGeYy8jl5Uog8mPm" : CONFIG.turnstileSiteKey,
                 action:"order_checkout",
                 theme:"auto",
                 callback:token=>{
