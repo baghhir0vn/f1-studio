@@ -138,6 +138,15 @@ export default async function handler(req,res) {
       || phoneDigits.length<9||phoneDigits.length>15) return fail(400,'INVALID_ORDER');
   const authHeader = req.headers.authorization || '';
   try {
+    // Independent transaction: denied/failed checkouts cannot roll back this charge.
+    const attempt = await fetch(supabaseUrl+'/rest/v1/rpc/checkout_attempt_v1',{
+      method:'POST',headers:{apikey:serviceKey,'Content-Type':'application/json'},
+      body:JSON.stringify({p_verified_ip:ip}),signal:AbortSignal.timeout(5000)
+    });
+    if (!attempt.ok) return fail(503,'CHECKOUT_TEMPORARILY_UNAVAILABLE');
+    const allowed = await attempt.json();
+    if (allowed === false) return fail(429,'ORDER_RATE_LIMITED');
+    if (allowed !== true) return fail(503,'CHECKOUT_TEMPORARILY_UNAVAILABLE');
     const userId = await verifiedUserId(authHeader,serviceKey,supabaseUrl);
     if (userId===false) return fail(401,'AUTH_INVALID');
     const ok = await verifyCaptcha(token,ip,String(req.headers.host).split(':')[0],captchaSecret);
