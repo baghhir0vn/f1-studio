@@ -398,13 +398,14 @@ export function initCart() {
                 return;
             }
             const raw = safeUserError(e, "Sifariş göndərilmədi.");
-            const messages={WHATSAPP_NOT_CONFIGURED:"WhatsApp nömrəsi serverdə hələ təyin edilməyib.",OUT_OF_STOCK:"Məhsul stokda kifayət qədər yoxdur. Səbəti yeniləyin.",PRODUCT_NOT_FOUND:"Məhsul artıq mövcud deyil. Səbəti yeniləyin.",ADDRESS_REQUIRED:"Çatdırılma ünvanını daxil edin.",INVALID_ORDER:"Sifariş məlumatlarını düzgün daxil edin.",INVALID_ORDER_ITEMS:"Sifariş məlumatları düzgün deyil.",AUTH_REQUIRED:"Hesaba giriş etmək lazımdır.",ORDER_RATE_LIMITED:"Çox sayda sifariş cəhdi oldu. Bir az sonra yenidən cəhd edin."};
+            const messages={WHATSAPP_NOT_CONFIGURED:"WhatsApp nömrəsi serverdə hələ təyin edilməyib.",OUT_OF_STOCK:"Məhsul stokda kifayət qədər yoxdur. Səbəti yeniləyin.",PRODUCT_NOT_FOUND:"Məhsul artıq mövcud deyil. Səbəti yeniləyin.",ADDRESS_REQUIRED:"Çatdırılma ünvanını daxil edin.",INVALID_ORDER:"Sifariş məlumatlarını düzgün daxil edin.",INVALID_ORDER_ITEMS:"Sifariş məlumatları düzgün deyil.",AUTH_REQUIRED:"Hesaba giriş etmək lazımdır.",ORDER_RATE_LIMITED:"Çox sayda sifariş cəhdi oldu. Bir az sonra yenidən cəhd edin.",DESIGN_SCAN_REQUIRED:"Faylın təhlükəsizlik yoxlaması hələ tamamlanmayıb. Bir az sonra yenidən cəhd edin.",DESIGN_SCAN_REJECTED:"Fayl təhlükəsizlik yoxlamasından keçmədi. Başqa fayl seçin.",DESIGN_SCAN_UNAVAILABLE:"Faylın təhlükəsizlik yoxlaması hazır deyil. Bir az sonra yenidən cəhd edin."};
             const known=({CHECKOUT_NOT_CONFIGURED:'Test gateway üçün məxfi server ayarları çatışmır. Sifariş yaradılmadı.',CAPTCHA_REQUIRED:'Təhlükəsizlik yoxlamasını tamamlayın.',CAPTCHA_FAILED:'Təhlükəsizlik yoxlaması keçmədi. Yenidən yoxlayın.'})[String(e?.code || e?.message || '')] || messages[String(e?.code || e?.message || "")];
             if(requestStarted&&!known) uncertainOrder=true;
             showToast(known || (requestStarted?"Sifarişin nəticəsi təsdiqlənmədi. Təkrar sifarişdən əvvəl mağaza ilə dəqiqləşdirin.":raw));
             console.error("F1 order error", e);
         } finally {
             checkoutBusy=false;
+            resetCheckoutCaptcha(); // Never reuse a potentially consumed token.
             if(button){button.disabled=false;button.textContent=oldText||"WhatsApp ilə Sifariş Et";}
         }
     }
