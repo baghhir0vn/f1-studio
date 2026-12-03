@@ -1,3 +1,6 @@
+// Draft release: deliberately block Preview builds before copying any production-configured client files.
+if (process.env.VERCEL_ENV !== "production") throw new Error("Checkout release candidate: Production-only build; use isolated handover Preview.");
+if (String(process.env.SUPABASE_URL || "").replace(/\/+$/, "") !== "https://rfkqxiwbicjsszjbdhzd.supabase.co" || !(process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY) || !process.env.TURNSTILE_SECRET_KEY) throw new Error("Checkout release candidate: required Production configuration missing.");
 import { copyFile, mkdir, readdir, readFile, lstat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

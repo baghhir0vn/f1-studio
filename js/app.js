@@ -8,7 +8,7 @@ import { initCatalog } from './catalog.js?v=143';
 import { initCategoryPage } from './category-page.js';
 import { initAuth } from './auth.js?v=142';
 import { initCustomization } from './customization.js';
-import { initCart } from './cart.js';
+import { initCart } from './cart.js?v=checkout-stage1';
 import { initChat } from './chat.js';
 import { initAdmin } from './admin.js';
 import { initLegal } from './legal.js';
