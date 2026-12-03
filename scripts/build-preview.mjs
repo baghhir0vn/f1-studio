@@ -192,7 +192,7 @@ for (const file of outputFiles) console.log("  " + file);
 
 // Build-time QA on the existing credentialed, isolated Preview only.
 // No secrets or provider responses are printed; no order is created.
-if (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_GIT_COMMIT_REF === "security/preview-order-spam-gateway-20261120") {
+if (process.env.VERCEL_ENV === "preview" && ["security/preview-order-spam-gateway-20261120", "preview/handover-checkout-20261203"].includes(process.env.VERCEL_GIT_COMMIT_REF)) {
   const url = String(process.env.SUPABASE_URL || "").replace(/\/+$/, "");
   const key = process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   const captcha = process.env.TURNSTILE_SECRET_KEY;
