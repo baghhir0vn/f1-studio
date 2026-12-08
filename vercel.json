@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "feature/v2-phase-1-admin-rbac": false } },
   "buildCommand": "node scripts/build-preview.mjs",
   "outputDirectory": "dist",
   "headers": [

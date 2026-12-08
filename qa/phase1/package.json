@@ -1,0 +1,20 @@
+{
+  "name": "f1-staff-isolated-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:db": "node --test db.test.mjs concurrency.test.mjs",
+    "test:ui": "node --test browser.test.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "eslint --config eslint.config.mjs ../../js/staff-panel.js *.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.2",
+    "@supabase/supabase-js": "2.116.0",
+    "embedded-postgres": "19.0.0-beta.20",
+    "pg": "8.23.1",
+    "eslint": "10.16.0",
+    "playwright": "1.65.2",
+    "typescript": "5.9.3"
+  }
+}

@@ -73,8 +73,8 @@ async function getAdminCustomerDesignSignedUrl(path){
     if(!path) throw new Error('DESIGN_PATH_MISSING');
     const cached=s.adminCustomerDesignSignedUrlCache?.get(path);
     if(cached && cached.expiresAt>Date.now()+30_000) return cached.url;
-    const url=await storageService.createCustomerDesignSignedUrl(path,3600);
-    s.adminCustomerDesignSignedUrlCache?.set(path,{url,expiresAt:Date.now()+55*60*1000});
+    const url=await storageService.createCustomerDesignSignedUrl(path,60);
+    s.adminCustomerDesignSignedUrlCache?.set(path,{url,expiresAt:Date.now()+60_000});
     return url;
 }
 async function hydrateAdminCustomerDesignLinks(){

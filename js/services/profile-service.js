@@ -17,6 +17,7 @@ export async function getProfileForUser(user) {
     const metadata = user.user_metadata && typeof user.user_metadata === 'object' ? user.user_metadata : {};
     return {
         ...base,
+        staff: (await sb.rpc('f1_staff_context')).data || {},
         avatar_path: typeof metadata.profile_avatar_path === 'string' ? metadata.profile_avatar_path : '',
         avatar_template: typeof metadata.profile_avatar_template === 'string' ? metadata.profile_avatar_template : ''
     };

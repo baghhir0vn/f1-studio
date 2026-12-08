@@ -1,4 +1,5 @@
 import { showToast } from './ui.js';
+import { installStaffPanel } from './staff-panel.js';
 import { realtimeService } from './services/realtime-service.js';
 import { state as s, ctx } from './state.js';
 import { ADMIN_API } from './admin-shared.js';
@@ -13,7 +14,8 @@ export function initAdmin() {
     initAdminOrders();
     initAdminCustomers();
     initAdminReviews();
-        function isAdminUser(){ return !!s.authUser && (s.authUser.role === "admin" || s.authUser.isAdmin === true); }
+        // The legacy workspace includes finance and catalog management.
+        function isAdminUser(){ return s.authUser?.staff?.permissions?.includes("settings.manage") === true; }
         function setAdminRealtimeStatus(state, text){
             const el=document.getElementById("adminRealtimeStatus"); if(!el)return;
             const dot=el.querySelector(".admin-realtime-dot");
@@ -85,7 +87,7 @@ export function initAdmin() {
             }catch(_){showToast("Bildiriş icazəsi alına bilmədi.");}
         }
         function updateAdminButton(){
-            const visible=ctx.isAdminUser();
+            const visible=["super_admin","admin"].includes(s.authUser?.staff?.role);
             const btn=document.getElementById("adminBtn"); if(btn) btn.style.display=visible?"inline-block":"none";
             const mobile=document.getElementById("mobileAdminBtn"); if(mobile) mobile.style.display=visible?"block":"none";
         }
@@ -198,6 +200,7 @@ export function initAdmin() {
     Object.assign(ctx, {
         isAdminUser, setAdminRealtimeStatus, updateAdminNotifBadge, playAdminNotificationSound,
         stopAdminRealtime, startAdminRealtime, enableAdminDesktopNotifications, updateAdminButton,
-        openAdmin, closeAdmin, switchAdminView, toggleAdminSidebar, adminApi
+        closeAdmin, switchAdminView, toggleAdminSidebar, adminApi
     });
+    installStaffPanel(openAdmin);
 }
