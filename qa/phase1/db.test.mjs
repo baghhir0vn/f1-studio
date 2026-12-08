@@ -163,8 +163,10 @@ test('staff authority, lifecycle, cutover and RLS in isolated PostgreSQL',async 
         });
         await check('stale TOTP keeps read access but denies sensitive actions',async()=>{
             await as('ownerDB'); await db.exec("update auth.mfa_amr_claims set updated_at=now()-interval '1 hour',created_at=now()-interval '1 hour'");
-            await as('owner'); assert.ok((await context()).permissions.includes('staff.read')); assert.ok(!(await context()).permissions.includes('staff.create'));
-            assert.ok(!(await context()).permissions.includes('settings.manage')); assert.equal(await scalar('select public.is_admin()'),false);
+            await as('owner'); const permissions=(await context()).permissions;
+            for(const permission of ['orders.read','staff.read','audit.read']) assert.ok(permissions.includes(permission),`stale MFA unexpectedly blocked read permission ${permission}`);
+            for(const permission of ['staff.create','staff.disable','products.manage','products.price.update','settings.manage']) assert.ok(!permissions.includes(permission),`stale MFA unexpectedly retained write permission ${permission}`);
+            assert.equal(await scalar('select public.is_admin()'),false);
             await no(()=>run("select public.f1_staff_manage($1,'revoke')",[actors.worker.id]),/STAFF_AUTHORIZATION_REQUIRED/);
         });
     } finally { await db.close(); }
