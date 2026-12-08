@@ -29,12 +29,13 @@ test('staff authority, lifecycle, cutover and RLS in isolated PostgreSQL',async 
         const cutover=await file(sqlRoot+'cutover/phase1.sql');
         const original=cutover.split('$original$')[1];
         await db.exec("create function public.admin_set_order_status(p_order_id bigint,p_status text) returns jsonb language plpgsql as $fixture$"+original+"$fixture$");
-        for (const name of ['owner','worker','customer','invitee','disabled']) {
+        for (const name of ['owner','worker','customer','invitee','disabled','legacy']) {
             const id=randomUUID(),session=randomUUID();
             actors[name]={id,session};
             await run("insert into auth.users(id,email,email_confirmed_at) values($1,$2,now())",[id,name+'@example.invalid']);
             await run("insert into auth.sessions(id,user_id,aal) values($1,$2,$3)",[session,id,name==='owner'?'aal2':'aal1']);
             await run('insert into public.profiles(id) values($1)',[id]);
+            if(name==='legacy') await run("update public.profiles set role='admin' where id=$1",[id]);
         }
         await db.exec(await file(sqlRoot+'migrations/202612080001_staff_authority.sql'));
         await db.exec(await file(sqlRoot+'migrations/202612080002_staff_lifecycle.sql'));
@@ -42,6 +43,7 @@ test('staff authority, lifecycle, cutover and RLS in isolated PostgreSQL',async 
         await check('cutover requires an enrolled owner',async()=>{
             await no(()=>db.exec(cutover),/ENROLLED_OWNER_REQUIRED/);
             await db.exec('rollback');
+            assert.equal(Number(await scalar("select count(*) from pg_trigger where tgname='f1_product_guard'")),0);
         });
         await as('ownerDB');
         await run("select f1_staff.bootstrap($1,'Test sahibi')",[actors.owner.id]);
@@ -58,6 +60,16 @@ test('staff authority, lifecycle, cutover and RLS in isolated PostgreSQL',async 
         await run("insert into public.products(id,price,stock_quantity,updated_at) values(1,10,20,now())");
         await run("insert into public.order_items values(1,30,1,'Test',1,10,jsonb_build_object('imagePath',$1::text))",['orders/'+actors.customer.id+'/sample.webp']);
         await run("insert into storage.objects values($1,'customer-designs'),('unrelated','customer-designs')",['orders/'+actors.customer.id+'/sample.webp']);
+        await check('legacy profile admin role alone grants no staff authority before mapping',async()=>{
+            await as('legacy',{user_metadata:{role:'admin'}}); assert.deepEqual(await context(),{});
+        });
+        await check('cutover rejects an unmapped legacy admin and rolls back cleanly',async()=>{
+            await as('ownerDB');
+            await no(()=>db.exec(cutover),/UNMAPPED_LEGACY_ADMIN/);
+            await db.exec('rollback');
+            assert.equal(Number(await scalar("select count(*) from pg_trigger where tgname='f1_product_guard'")),0);
+        });
+        await run("insert into f1_staff.accounts(user_id,full_name,role,status) values($1,'Legacy admin','admin','active')",[actors.legacy.id]);
         await db.exec(cutover);
         await check('anonymous cannot execute private or staff RPCs',async()=>{
             await as('anon'); await no(()=>context(),/permission denied/); await no(()=>run('select * from f1_staff.accounts'),/permission denied/);
@@ -65,6 +77,12 @@ test('staff authority, lifecycle, cutover and RLS in isolated PostgreSQL',async 
         await check('customer has no staff permissions, even with unrelated role metadata',async()=>{
             await as('customer',{user_metadata:{role:'super_admin'}}); assert.deepEqual(await context(),{});
             await no(()=>run('select public.f1_work_orders()'),/STAFF_AUTHORIZATION_REQUIRED/);
+        });
+        await check('mapped legacy admin gets only operational access, regardless of metadata',async()=>{
+            await as('legacy',{user_metadata:{role:'super_admin'}}); const c=await context();
+            assert.equal(c.role,'admin'); assert.ok(c.permissions.includes('orders.read'));
+            for(const permission of ['finance.read','staff.read','settings.manage']) assert.ok(!c.permissions.includes(permission));
+            assert.equal(await scalar('select public.is_admin()'),false);
         });
         await check('operational role is limited to known permissions and a bounded page',async()=>{
             await as('worker'); const c=await context(); assert.equal(c.role,'admin'); assert.ok(c.permissions.includes('orders.read'));
@@ -120,7 +138,7 @@ test('staff authority, lifecycle, cutover and RLS in isolated PostgreSQL',async 
         });
         await check('verified owner can access the business workspace and audited transitions',async()=>{
             await as('owner'); assert.equal(await scalar('select public.is_admin()'),true);
-            assert.ok((await context()).permissions.includes('finance.read')); assert.equal((await scalar('select public.f1_staff_directory()')).length,2);
+            assert.ok((await context()).permissions.includes('finance.read')); assert.equal((await scalar('select public.f1_staff_directory()')).length,3);
             assert.ok((await scalar('select public.f1_staff_log()')).some(e=>e.action==='orders.status'));
         });
         await check('expiry, email binding, invite rotation and single use',async()=>{
@@ -171,3 +189,4 @@ test('staff authority, lifecycle, cutover and RLS in isolated PostgreSQL',async 
         });
     } finally { await db.close(); }
 });
+
