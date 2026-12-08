@@ -189,4 +189,3 @@ test('staff authority, lifecycle, cutover and RLS in isolated PostgreSQL',async 
         });
     } finally { await db.close(); }
 });
-
