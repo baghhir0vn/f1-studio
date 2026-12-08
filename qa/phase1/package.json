@@ -6,7 +6,7 @@
     "test:db": "node --test db.test.mjs concurrency.test.mjs",
     "test:ui": "node --test browser.test.mjs",
     "typecheck": "tsc -p tsconfig.json",
-    "lint": "eslint --config eslint.config.mjs ../../js/staff-panel.js *.mjs"
+    "lint": "cd ../.. && eslint --config qa/phase1/eslint.config.mjs js/staff-panel.js qa/phase1/*.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.2",
