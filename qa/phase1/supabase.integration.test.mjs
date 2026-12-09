@@ -136,15 +136,33 @@ async function createOrder(client,items){
   return result;
 }
 function subscribe(client,name,filter,receive){
-  const channel=client.channel(name).on('postgres_changes',{
-    event:'INSERT',schema:'public',table:'orders',...(filter?{filter}:{})
-  },receive);
-  createdChannels.push(channel);
   return new Promise((resolve,reject)=>{
-    const timer=setTimeout(()=>reject(new Error('Realtime subscription timed out.')),12000);
+    let subscribed=false;
+    let changesReady=false;
+    let settled=false;
+    const timer=setTimeout(()=>{
+      settled=true;
+      reject(new Error('Realtime subscription did not confirm postgres_changes readiness.'));
+    },12000);
+    const channel=client.channel(name)
+      .on('system','*',payload=>{
+        if(payload?.extension==='postgres_changes'&&payload?.status==='ok'){
+          changesReady=true;
+          if(subscribed&&!settled){settled=true;clearTimeout(timer);resolve(channel);}
+        }
+      })
+      .on('postgres_changes',{
+        event:'INSERT',schema:'public',table:'orders',...(filter?{filter}:{})
+      },receive);
+    createdChannels.push(channel);
     channel.subscribe(status=>{
-      if(status==='SUBSCRIBED'){clearTimeout(timer);resolve(channel);}
-      if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){clearTimeout(timer);reject(new Error('Realtime subscription failed: '+status));}
+      if(status==='SUBSCRIBED'){
+        subscribed=true;
+        if(changesReady&&!settled){settled=true;clearTimeout(timer);resolve(channel);}
+      }
+      if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){
+        if(!settled){settled=true;clearTimeout(timer);reject(new Error('Realtime subscription failed: '+status));}
+      }
     });
   });
 }
