@@ -323,20 +323,27 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       const outsiderSession=await outsider.auth.getSession();
       assert.ifError(outsiderSession.error);
       await outsider.realtime.setAuth(outsiderSession.data.session.access_token);
-      const publication=await db.query("select exists(select from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='orders') as included,has_table_privilege('authenticated','public.orders','select') as selectable");
+      const publication=await db.query("select exists(select from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='orders') as included,(select pubinsert from pg_publication where pubname='supabase_realtime') as publishes_inserts,has_table_privilege('authenticated','public.orders','select') as selectable,(select relreplident from pg_class where oid='public.orders'::regclass) as replica_identity,current_setting('wal_level') as wal_level");
       assert.equal(publication.rows[0].included,true,'Synthetic orders table must be in the Realtime publication.');
+      assert.equal(publication.rows[0].publishes_inserts,true,'Realtime publication must include inserts.');
       assert.equal(publication.rows[0].selectable,true,'Authenticated users must have the read privilege required by Realtime.');
+      assert.equal(publication.rows[0].replica_identity,'f','Order rows must publish a complete identity for per-user checks.');
+      assert.equal(publication.rows[0].wal_level,'logical','PostgreSQL must have logical replication enabled for Realtime.');
       const customerEvents=[];
       const outsiderEvents=[];
       await Promise.all([
         subscribe(customer,'ci-customer-orders-'+Date.now(),null,payload=>customerEvents.push(payload)),
         subscribe(outsider,'ci-outsider-orders-'+Date.now(),null,payload=>outsiderEvents.push(payload))
       ]);
+      const probeCode='F1-CI-RT-'+Date.now();
+      await db.query("insert into public.orders(order_code,user_id,customer_name,customer_phone,delivery,total) values($1,$2,'CI Realtime Probe','+994501234567','pickup',0)",[probeCode,users.customer.id]);
+      await waitFor(()=>customerEvents.length>0);
+      assert.equal(customerEvents[0].new.order_code,probeCode,'The authenticated owner must receive its own published synthetic row.');
       const newOrder=await createOrder(customer,[{productId:1,qty:1}]);
       assert.ifError(newOrder.error);
-      await waitFor(()=>customerEvents.length>0);
+      await waitFor(()=>customerEvents.some(payload=>payload.new.order_code===newOrder.data.order.order_code));
       await new Promise(resolve=>setTimeout(resolve,1800));
-      assert.equal(customerEvents[0].new.user_id,users.customer.id);
+      assert.ok(customerEvents.every(payload=>payload.new.user_id===users.customer.id));
       assert.deepEqual(outsiderEvents,[],'Realtime must not disclose rows hidden by orders RLS.');
       storagePassed=true;
     });
