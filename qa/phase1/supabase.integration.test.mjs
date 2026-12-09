@@ -311,6 +311,12 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
 
       const customer=clients.customer;
       const outsider=clients.outsider;
+      const customerSession=await customer.auth.getSession();
+      assert.ifError(customerSession.error);
+      await customer.realtime.setAuth(customerSession.data.session.access_token);
+      const outsiderSession=await outsider.auth.getSession();
+      assert.ifError(outsiderSession.error);
+      await outsider.realtime.setAuth(outsiderSession.data.session.access_token);
       const customerEvents=[];
       const outsiderEvents=[];
       await Promise.all([
