@@ -183,7 +183,7 @@ begin
     if rate_key is not null then
       insert into private.order_rate_limits(rate_key, window_started_at, request_count)
       values (rate_key, clock_timestamp(), 1)
-      on conflict (rate_key) do update
+      on conflict on constraint order_rate_limits_pkey do update
       set
         window_started_at = case
           when private.order_rate_limits.window_started_at < clock_timestamp() - interval '10 minutes'
@@ -266,3 +266,4 @@ revoke execute on function public.create_order(jsonb,text,text,text,text,text,bo
 grant execute on function public.create_order(jsonb,text,text,text,text,text,boolean,boolean) to anon, authenticated, service_role;
 
 commit;
+
