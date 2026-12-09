@@ -1,0 +1,103 @@
+name: Phase 1 isolated Supabase integration
+
+on:
+  pull_request:
+    branches:
+      - release/supply-chain-only-20261203
+    paths:
+      - '.github/workflows/phase1-supabase-integration.yml'
+      - 'apply-create-order-hardening.sql'
+      - 'qa/phase1/**'
+      - 'supabase/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase1-supabase-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  isolated-integration:
+    name: Ubuntu local Supabase integration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout PR source without persisted credentials
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.15.0
+          package-manager-cache: false
+
+      - name: Set up pinned Supabase CLI
+        uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 2.122.1
+
+      - name: Install locked QA dependencies
+        run: npm ci --prefix qa/phase1 --ignore-scripts --no-audit --no-fund
+
+      - name: Prepare only the synthetic local migration set
+        run: node qa/phase1/prepare-supabase-ci.mjs
+
+      - name: Build allowlisted static files for existing browser regression tests
+        run: node scripts/build-preview.mjs
+
+      - name: Install the locked Playwright Chromium browser
+        working-directory: qa/phase1
+        run: npm exec -- playwright install --with-deps chromium
+
+      - name: Run existing isolated staff UI browser checks
+        run: npm run test:ui --prefix qa/phase1
+
+      - name: Run lint and type checks for the changed QA and staff code
+        run: |
+          npm run lint --prefix qa/phase1
+          npm run typecheck --prefix qa/phase1
+
+      - name: Start disposable Supabase without linking a hosted project
+        working-directory: qa/phase1/local-supabase
+        run: |
+          if ! supabase start > "$RUNNER_TEMP/f1-supabase-start.log" 2>&1; then
+            sed -E 's/(anon key|service_role key|publishable key|secret key): .*/\1: [REDACTED]/I' "$RUNNER_TEMP/f1-supabase-start.log"
+            exit 1
+          fi
+
+      - name: Export temporary local endpoints only
+        working-directory: qa/phase1/local-supabase
+        run: |
+          supabase status -o env --override-name api.url=SUPABASE_URL --override-name auth.service_role_key=SUPABASE_SERVICE_ROLE_KEY > "$RUNNER_TEMP/f1-supabase.env"
+          while IFS='=' read -r key value; do
+            key="${key#export }"
+            case "$key" in
+              SUPABASE_URL|DB_URL|ANON_KEY|SUPABASE_SERVICE_ROLE_KEY|SERVICE_ROLE_KEY) ;;
+              *) continue ;;
+            esac
+            value="${value#\"}"
+            value="${value%\"}"
+            value="${value#\'}"
+            value="${value%\'}"
+            printf '%s=%s\n' "$key" "$value" >> "$GITHUB_ENV"
+          done < "$RUNNER_TEMP/f1-supabase.env"
+
+      - name: Test actual GoTrue, MFA, hooks, Storage, Realtime, checkout, and PostgreSQL concurrency
+        run: node --test qa/phase1/supabase.integration.test.mjs
+
+      - name: Rehearse cutover rollback with a disposable local reset
+        working-directory: qa/phase1/local-supabase
+        run: supabase db reset --local --yes
+
+      - name: Verify the pre-cutover synthetic baseline is restored
+        run: node --test qa/phase1/rollback-reset.test.mjs
+
+      - name: Stop and remove the local Supabase stack
+        if: always()
+        working-directory: qa/phase1/local-supabase
+        run: supabase stop --no-backup
+        continue-on-error: true
+
