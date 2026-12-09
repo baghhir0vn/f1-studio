@@ -13,7 +13,6 @@ function commerceFixture(){
     const product={id:91001,name:'CI sintetik fincan',price:10,cat:'Sınaq',image:'/assets/reference/cat-1.jpg',images:[],emoji:'',badge:'',material:'',size:'',production_time:'1 gün',stock:'Stokda',stock_quantity:2,description:'Sintetik UI test məhsulu',tags:[],customizable:false,updated_at:'2026-12-09T00:00:00Z'};
     const settings={id:1,whatsapp_number:'994501234567',instagram_url:null,tiktok_url:null,address:'',weekday_hours:'',weekend_hours:'',delivery_pickup:0,delivery_ganja:0,delivery_region:0,gift_wrap:0,updated_at:'2026-12-09T00:00:00Z',homepage_content_json:null};
     window.__commerceTest={rpcCalls:[],externalRequests:[],popup:null};
-    localStorage.removeItem('f1Cart');
     const builder=(table)=>{
         const rows=table==='products'?[product]:table==='site_settings'?settings:[];
         const single=table==='site_settings'?settings:null;
