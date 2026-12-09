@@ -251,4 +251,6 @@ revoke all on function f1_staff.guard_profile() from public,anon,authenticated,s
 create trigger f1_staff_profile_guard before update of role,blocked on public.profiles for each row execute function f1_staff.guard_profile();
 create trigger f1_order_event after update of status on public.orders for each row execute function f1_staff.audit_business_change();
 create trigger f1_product_event after insert or update or delete on public.products for each row execute function f1_staff.audit_business_change();
+notify pgrst, 'reload schema';
 commit;
+
