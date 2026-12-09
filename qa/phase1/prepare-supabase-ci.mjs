@@ -15,7 +15,7 @@ const original=cutover.match(/\$original\$([\s\S]*?)\$original\$/);
 assert.ok(original?.[1], 'The cutover guard must contain the expected legacy RPC implementation.');
 
 const legacyRpc='create function public.admin_set_order_status(p_order_id bigint,p_status text) returns jsonb\n'+
-  'language plpgsql security definer set search_path = \'\' as $legacy$\n'+original[1]+'\n$legacy$;\n';
+  'language plpgsql security definer set search_path = \'\' as $legacy$'+original[1]+'$legacy$;\n';
 await writeFile(join(migrationsDir,'20261208000001_legacy_status_rpc.sql'),legacyRpc,'utf8');
 await copyFile(join(projectDir,'baseline.sql'),join(migrationsDir,'20261208000000_synthetic_app_schema.sql'));
 
