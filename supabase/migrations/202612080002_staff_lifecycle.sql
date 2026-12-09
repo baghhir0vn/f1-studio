@@ -94,6 +94,8 @@ begin
   return jsonb_build_object('claims',event->'claims');
 end $$;
 revoke all on function public.f1_staff_token_hook(jsonb) from public,anon,authenticated,service_role;
+-- GoTrue calls the hook as supabase_auth_admin; schema visibility does not grant table access.
+grant usage on schema public to supabase_auth_admin;
 grant execute on function public.f1_staff_token_hook(jsonb) to supabase_auth_admin;
 revoke all on function public.f1_staff_invite(text,text),public.f1_staff_accept(text), public.f1_staff_manage(uuid,text,text),
  public.f1_staff_directory(integer), public.f1_staff_log(bigint,text,uuid) from public,anon,service_role;
