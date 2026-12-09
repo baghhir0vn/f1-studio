@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test:db": "node --test db.test.mjs concurrency.test.mjs",
-    "test:ui": "node --test browser.test.mjs",
+    "test:ui": "node --test browser.test.mjs commerce-browser.test.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "lint": "cd ../.. && eslint --config qa/phase1/eslint.config.mjs js/staff-panel.js qa/phase1/*.mjs"
   },
