@@ -226,9 +226,15 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       assert.equal(ownerContext.role,'super_admin');
       assert.ok(ownerContext.permissions.includes('staff.read'));
       assert.ok(ownerContext.permissions.includes('settings.manage'));
-      const {data:staffContext,error:staffContextError}=await owner.rpc('f1_work_counts');
-      assert.ifError(staffContextError);
-      assert.deepEqual(staffContext,{});
+      let countsResult;
+      for(let attempt=0;attempt<20;attempt++){
+        countsResult=await owner.rpc('f1_work_counts');
+        if(!countsResult.error)break;
+        assert.equal(countsResult.error.code,'PGRST202','Only the brief post-cutover schema cache refresh may be retried.');
+        await new Promise(resolve=>setTimeout(resolve,250));
+      }
+      assert.ok(countsResult&&!countsResult.error,'The cutover business-read RPC must become available through the API schema cache.');
+      assert.deepEqual(countsResult.data,{});
 
       const worker=await signIn('worker');
       clients.worker=worker;
