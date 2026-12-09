@@ -323,10 +323,13 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       const outsiderSession=await outsider.auth.getSession();
       assert.ifError(outsiderSession.error);
       await outsider.realtime.setAuth(outsiderSession.data.session.access_token);
+      const publication=await db.query("select exists(select from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='orders') as included,has_table_privilege('authenticated','public.orders','select') as selectable");
+      assert.equal(publication.rows[0].included,true,'Synthetic orders table must be in the Realtime publication.');
+      assert.equal(publication.rows[0].selectable,true,'Authenticated users must have the read privilege required by Realtime.');
       const customerEvents=[];
       const outsiderEvents=[];
       await Promise.all([
-        subscribe(customer,'ci-customer-orders-'+Date.now(),'user_id=eq.'+users.customer.id,payload=>customerEvents.push(payload)),
+        subscribe(customer,'ci-customer-orders-'+Date.now(),null,payload=>customerEvents.push(payload)),
         subscribe(outsider,'ci-outsider-orders-'+Date.now(),null,payload=>outsiderEvents.push(payload))
       ]);
       const newOrder=await createOrder(customer,[{productId:1,qty:1}]);
