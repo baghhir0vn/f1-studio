@@ -120,8 +120,12 @@ async function verifyOwnerTotp(owner){
   assert.ifError(challenge.error);
   const verified=await owner.auth.mfa.verify({factorId,challengeId:challenge.data.id,code:totp(secret)});
   assert.ifError(verified.error);
-  assert.equal(verified.data.user?.id,users.owner.id);
-  assert.ok(verified.data.session?.access_token,'TOTP verification must return an AAL2 session.');
+  const current=await owner.auth.getSession();
+  assert.ifError(current.error);
+  assert.equal(current.data.session?.user?.id,users.owner.id);
+  assert.ok(current.data.session?.access_token,'TOTP verification must leave an AAL2 session on the client.');
+  const claims=JSON.parse(Buffer.from(current.data.session.access_token.split('.')[1],'base64url').toString('utf8'));
+  assert.equal(claims.aal,'aal2','The verified TOTP session must carry AAL2 assurance.');
   return {factorId,secret};
 }
 async function createOrder(client,items){
@@ -176,6 +180,12 @@ async function runConcurrentOwnerRemoval(ownerId,secondOwnerId){
 }
 
 test('real isolated Supabase Phase 1 integrations and commerce regressions',async suite=>{
+  let setupPassed=false;
+  let cutoverPassed=false;
+  let accessPassed=false;
+  let commercePassed=false;
+  let storagePassed=false;
+  let sessionPassed=false;
   try{
     await suite.test('the local stack has no hosted target and GoTrue creates synthetic actors',async()=>{
       for(const name of ['owner','worker','disabled','legacy','customer','outsider','second-owner']) await createSyntheticUser(name);
@@ -192,7 +202,9 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       clients.owner=login;
       await assert.rejects(signIn('disabled'),/403|access token|hook|Authentication/i,
         'A disabled synthetic staff user must be rejected by the configured Auth Hook.');
+      setupPassed=true;
     });
+    if(!setupPassed)return;
 
     await suite.test('cutover fails closed until each legacy Admin is explicitly mapped',async()=>{
       await assert.rejects(db.query(cutoverSql),/UNMAPPED_LEGACY_ADMIN/);
@@ -203,7 +215,9 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       await db.query(cutoverSql);
       const policy=await db.query("select count(*)::int as count from pg_policies where schemaname='public' and tablename='orders' and policyname='orders admin update'");
       assert.equal(policy.rows[0].count,0,'Successful cutover must remove the broad legacy update policy.');
+      cutoverPassed=true;
     });
+    if(!cutoverPassed)return;
 
     await suite.test('read access is distinct from fresh-MFA writes for Super Admin and Admin',async()=>{
       const owner=clients.owner;
@@ -226,7 +240,9 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       const privateOrders=await worker.from('orders').select('id');
       assert.ifError(privateOrders.error);
       assert.deepEqual(privateOrders.data,[],'An Admin without settings permission must not inherit legacy order RLS access.');
+      accessPassed=true;
     });
+    if(!accessPassed)return;
 
     await suite.test('catalog and create_order preserve checkout, duplicate-line stock, and rollback behavior',async()=>{
       const catalog=await anon.from('products').select('id,name,price,stock_quantity').order('id');
@@ -270,7 +286,9 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       assert.equal(afterCount.rows[0].count,beforeCount.rows[0].count,'Failed checkout must not leave a partial order.');
       const afterStock=await db.query('select stock_quantity from public.products where id=2');
       assert.equal(afterStock.rows[0].stock_quantity,2,'Failed checkout must not decrement inventory.');
+      commercePassed=true;
     });
+    if(!commercePassed)return;
 
     await suite.test('Storage and Realtime enforce per-user/order access',async()=>{
       const bucket=await service.storage.createBucket('customer-designs',{public:false,fileSizeLimit:'10MB',allowedMimeTypes:['image/png']});
@@ -305,7 +323,9 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       await new Promise(resolve=>setTimeout(resolve,1800));
       assert.equal(customerEvents[0].new.user_id,users.customer.id);
       assert.deepEqual(outsiderEvents,[],'Realtime must not disclose rows hidden by orders RLS.');
+      storagePassed=true;
     });
+    if(!storagePassed)return;
 
     await suite.test('session revocation, Auth Hook denial, MFA step-up, and sensitive write are enforced',async()=>{
       const owner=clients.owner;
@@ -351,7 +371,9 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       assert.ifError(freshWrite.error);
       const active=await db.query("select status from f1_staff.accounts where user_id=$1",[users.worker.id]);
       assert.equal(active.rows[0].status,'active');
+      sessionPassed=true;
     });
+    if(!sessionPassed)return;
 
     await suite.test('two independent PostgreSQL connections preserve one active owner under concurrent removal',async()=>{
       const owners=await db.query("select user_id from f1_staff.accounts where role='super_admin' and status='active' order by user_id");
