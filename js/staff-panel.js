@@ -303,12 +303,12 @@ export function installStaffPanel(openBusiness) {
         stepUp.hidden = writable;
         for (const el of businessModal.querySelectorAll(controls)) {
             if (!requiresBusinessWrite(el)) continue;
-            if (!writable && !el.hidden) {
-                el.dataset.hiddenForMfa='1';
-                el.hidden=true;
-            } else if (writable && el.dataset.hiddenForMfa) {
-                delete el.dataset.hiddenForMfa;
-                el.hidden=false;
+            if (!writable && !el.hasAttribute('hidden')) {
+                el.setAttribute('data-hidden-for-mfa','1');
+                el.setAttribute('hidden','');
+            } else if (writable && el.hasAttribute('data-hidden-for-mfa')) {
+                el.removeAttribute('data-hidden-for-mfa');
+                el.removeAttribute('hidden');
             }
         }
     }
@@ -318,7 +318,8 @@ export function installStaffPanel(openBusiness) {
     }).observe(businessModal,{childList:true,subtree:true});
     for (const type of ['click','submit','input','change','keydown']) {
         businessModal.addEventListener(type,event=>{
-            const el=event.target.closest?.(controls);
+            if (!(event.target instanceof Element)) return;
+            const el=event.target.closest(controls);
             if (!el || ctx.isAdminUser() || !requiresBusinessWrite(el)) return;
             event.preventDefault();
             event.stopImmediatePropagation();
