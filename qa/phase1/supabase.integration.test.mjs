@@ -389,13 +389,23 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       await db.query("update auth.mfa_amr_claims set created_at=now()-interval '10 minutes',updated_at=now()-interval '10 minutes' where session_id=$1",[payload.session_id]);
       const staleContext=await owner.rpc('f1_staff_context');
       assert.ifError(staleContext.error);
-      assert.ok(staleContext.data.permissions.includes('staff.read'),'Stale MFA should keep approved read access.');
+      assert.equal(staleContext.data.needsMfa,false,'A verified TOTP session must not force another MFA prompt for read-only access.');
+      assert.ok(staleContext.data.permissions.includes('orders.read'),'Stale MFA should keep approved business read access.');
+      assert.ok(staleContext.data.permissions.includes('staff.read'),'Stale MFA should keep approved staff read access.');
       assert.ok(!staleContext.data.permissions.includes('settings.manage'),'Stale MFA must remove sensitive write permissions.');
+      assert.ok(!staleContext.data.permissions.includes('staff.create'));
+      assert.ok(!staleContext.data.permissions.includes('staff.disable'));
+      const staleBusinessRead=await owner.rpc('f1_work_orders');
+      assert.ifError(staleBusinessRead.error,'The Super Admin business read path must work without fresh MFA.');
+      assert.ok(staleBusinessRead.data.some(row=>row.customer_email==='customer@f1studio.invalid'),
+        'The read-only business view must retain access to the synthetic order.');
       const staleWrite=await owner.rpc('f1_staff_manage',{
         p_target:users.worker.id,p_operation:'reactivate',p_reason:null
       });
       assert.ok(staleWrite.error);
       assert.match(staleWrite.error.message,/STAFF_AUTHORIZATION_REQUIRED/);
+      const stillDisabled=await db.query('select status from f1_staff.accounts where user_id=$1',[users.worker.id]);
+      assert.equal(stillDisabled.rows[0].status,'disabled','A denied stale-MFA write must not change the staff account.');
 
       const signedOut=await owner.auth.signOut();
       assert.ifError(signedOut.error);
