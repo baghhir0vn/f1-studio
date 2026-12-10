@@ -14,7 +14,10 @@ export function initAdmin() {
     initAdminOrders();
     initAdminCustomers();
     initAdminReviews();
-        // The legacy workspace includes finance and catalog management.
+        function canReadBusiness() {
+            return s.authUser?.staff?.role === 'super_admin' && s.authUser.staff.permissions.includes('finance.read');
+        }
+        // Direct writes and uploads keep the existing fresh-MFA gate.
         function isAdminUser(){ return s.authUser?.staff?.permissions?.includes("settings.manage") === true; }
         function setAdminRealtimeStatus(state, text){
             const el=document.getElementById("adminRealtimeStatus"); if(!el)return;
@@ -127,7 +130,7 @@ export function initAdmin() {
             requestAnimationFrame(()=>window.scrollTo(0,snapshot.scrollY));
         }
         function openAdmin(){
-            if(!ctx.isAdminUser()) return showToast("Admin panelinə giriş icazəniz yoxdur.");
+            if(!canReadBusiness()) return showToast("Admin panelinə giriş icazəniz yoxdur.");
             const adminMain=document.querySelector("#adminModal .admin-main");
             if(adminMain && !adminMain.hasAttribute("tabindex")) adminMain.setAttribute("tabindex","0");
             lockAdminBackgroundScroll();
@@ -174,7 +177,6 @@ export function initAdmin() {
             if(view==="settings") ctx.loadSiteSettings(true);
         }
         async function adminApi(path, options={}){
-            if(!ctx.isAdminUser()) throw new Error("ADMIN_REQUIRED");
             return ctx.api(path, options);
         }
         async function loadAdminDashboard(){
@@ -198,7 +200,7 @@ export function initAdmin() {
             }
         }
     Object.assign(ctx, {
-        isAdminUser, setAdminRealtimeStatus, updateAdminNotifBadge, playAdminNotificationSound,
+        canReadBusiness, isAdminUser, setAdminRealtimeStatus, updateAdminNotifBadge, playAdminNotificationSound,
         stopAdminRealtime, startAdminRealtime, enableAdminDesktopNotifications, updateAdminButton,
         closeAdmin, switchAdminView, toggleAdminSidebar, adminApi
     });

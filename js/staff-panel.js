@@ -108,7 +108,7 @@ export function installStaffPanel(openBusiness) {
             button(nav,label,()=>workspace(key)).setAttribute('aria-current',key===view?'page':'false');
         }
         if (access.role) button(nav,'İki mərhələli giriş',()=>workspace('mfa'));
-        if (allowed('settings.manage')) button(nav,'Biznes paneli',()=>{ dialog.close(); openBusiness(); });
+        if (allowed('finance.read')) button(nav,'Biznes paneli',()=>{ dialog.close(); openBusiness(); syncBusinessControls(); });
         if (access.role) {
             button(nav,'Şəxsi profil',()=>{ dialog.close(); ctx.openAccountPage(); });
             button(nav,'Çıxış',async()=>{ dialog.close(); await ctx.logoutProfile(); });
@@ -277,6 +277,53 @@ export function installStaffPanel(openBusiness) {
         catch { notify('Paneli açmaq mümkün olmadı. Yenidən daxil olun.'); }
     }
     ctx.openAdmin=open;
+    const businessModal = document.getElementById('adminModal');
+    const businessReadActions = new Set([
+        'switchAdminView','setAdminDashboardRange','loadAdminDashboard','loadAdminProducts','loadAdminOrders',
+        'loadAdminReviews','loadAdminCustomers','loadSiteSettings','renderAdminOrders','renderAdminCustomers',
+        'renderAdminProducts','renderAdminReviews','openAdminCustomerOrders','closeAdminCustomerDetails',
+        'copyAdminOrderSummary','closeAdmin','toggleAdminSidebar','logoutProfile'
+    ]);
+    const controls = '[data-action],[data-actions],[data-submit-action],[data-change-action],[data-input-action],[data-enter-action]';
+    function requiresBusinessWrite(element) {
+        return Object.entries(element.dataset).some(([key,action]) =>
+            key === 'actions' || (['action','submitAction','changeAction','inputAction','enterAction'].includes(key)
+                && !businessReadActions.has(action)));
+    }
+    const stepUp = node('button','Dəyişiklik etmək üçün MFA ilə təsdiqlə');
+    stepUp.type = 'button';
+    stepUp.onclick = async () => {
+        ctx.closeAdmin();
+        if (!dialog.open) dialog.showModal();
+        try { await workspace('mfa'); } catch { notify('MFA təsdiqi açılmadı.'); }
+    };
+    businessModal.querySelector('.admin-main').prepend(stepUp);
+    function syncBusinessControls() {
+        const writable = ctx.isAdminUser();
+        stepUp.hidden = writable;
+        for (const el of businessModal.querySelectorAll(controls)) {
+            if (!requiresBusinessWrite(el)) continue;
+            if (!writable && !el.hidden) {
+                el.dataset.hiddenForMfa='1';
+                el.hidden=true;
+            } else if (writable && el.dataset.hiddenForMfa) {
+                delete el.dataset.hiddenForMfa;
+                el.hidden=false;
+            }
+        }
+    }
+    // Lists re-render while the same dialog is open. Apply the gate to new controls too.
+    new MutationObserver(() => {
+        if (businessModal.classList.contains('open')) syncBusinessControls();
+    }).observe(businessModal,{childList:true,subtree:true});
+    for (const type of ['click','submit','input','change','keydown']) {
+        businessModal.addEventListener(type,event=>{
+            const el=event.target.closest?.(controls);
+            if (!el || ctx.isAdminUser() || !requiresBusinessWrite(el)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+        },true);
+    }
     let openedRoute='';
     ctx.syncStaffRoute=()=>{
         if (!['#staff','#staff-invite'].includes(location.hash)) { openedRoute=''; return; }
@@ -307,7 +354,8 @@ export function installStaffPanel(openBusiness) {
         try {
             await refresh();
             if (businessOpen) {
-                if (!allowed('settings.manage')) location.reload();
+                if (!allowed('finance.read')) location.reload();
+                else syncBusinessControls();
                 return;
             }
             if (previous!==JSON.stringify(access)) { await workspace(); return; }

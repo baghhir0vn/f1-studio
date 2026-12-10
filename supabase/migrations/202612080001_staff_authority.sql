@@ -114,7 +114,7 @@ create function f1_staff.registry() returns table(permission text,operational bo
 language sql immutable set search_path='' as $$ values
   ('orders.read',true,false),('orders.manage',true,false),('orders.quote',true,false),
   ('orders.update_status',true,false),('orders.cancel_unpaid',true,false),('order_files.read',true,false),
-  ('payments.receipts.read',true,false),('payments.deposit.confirm',true,false),('payments.balance.confirm',true,false),
+  ('payments.receipts.read',false,false),('payments.deposit.confirm',false,true),('payments.balance.confirm',false,true),
   ('orders.notifications',true,false),('profile.manage',true,false),('orders.cancel_paid',false,true),
   ('payments.refund.approve',false,true),('products.manage',false,true),('products.price.update',false,true),
   ('finance.read',false,false),('finance.analytics',false,false),('finance.export',false,true),

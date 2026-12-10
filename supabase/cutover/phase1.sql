@@ -87,6 +87,20 @@ $original$)
 end $guard$;
 
 -- Broad legacy admin paths (catalog, profiles, settings, exports) remain owner-only.
+-- Dedicated SELECT policies for the owner dashboard. Write policies still call
+-- is_admin()/is_admin_user(), which independently require a recent TOTP.
+create function f1_staff.can_read_business() returns boolean
+language sql stable security definer set search_path='' as $$
+  select f1_staff.allowed('finance.read')
+$$;
+revoke all on function f1_staff.can_read_business() from public,anon,service_role;
+grant execute on function f1_staff.can_read_business() to authenticated;
+create policy f1_business_read on public.products for select to authenticated using ((select f1_staff.can_read_business()));
+create policy f1_business_read on public.orders for select to authenticated using ((select f1_staff.can_read_business()));
+create policy f1_business_read on public.order_items for select to authenticated using ((select f1_staff.can_read_business()));
+create policy f1_business_read on public.profiles for select to authenticated using ((select f1_staff.can_read_business()));
+create policy f1_business_read on public.reviews for select to authenticated using ((select f1_staff.can_read_business()));
+
 create or replace function public.is_admin() returns boolean language sql stable security definer set search_path='' as $$
  select f1_staff.allowed('settings.manage')
 $$;

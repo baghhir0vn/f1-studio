@@ -111,3 +111,8 @@ begin
 end;
 $$;
 
+
+create table public.reviews(id bigint primary key, status text not null);
+alter table public.reviews enable row level security;
+grant select on public.reviews to authenticated;
+insert into public.reviews values (1,'pending');

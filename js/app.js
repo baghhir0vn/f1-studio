@@ -33,6 +33,7 @@ initAdmin();
 initLegal();
 initReviews();
 ctx.api = createApi({
+    canReadBusiness: () => !!ctx.canReadBusiness?.(),
     isAdminUser: () => !!ctx.isAdminUser?.(),
     loadAdminDashboard: () => ctx.loadAdminDashboard()
 });

@@ -17,7 +17,7 @@ function browserFixture({role,theme='light'}) {
     window.addEventListener('DOMContentLoaded',()=>{document.documentElement.dataset.theme=theme;},{once:true});
     window.fixtureCalls=[];
     const permissions=role==='customer'?[]:['orders.read','orders.update_status',...(owner?[
-        'staff.read','audit.read',...(staleMfa?[]:['staff.create','settings.manage','staff.disable'])
+        'finance.read','staff.read','audit.read',...(staleMfa?[]:['staff.create','settings.manage','staff.disable'])
     ]:[])];
     const access=role==='customer'?{}:{role:accessRole,permissions,needsMfa:false};
     const rows=[{id:1,order_code:'F1-TEST-001',customer_name:'Sınaq müştərisi',status:'confirmed',total:25,order_items:[{product_name:'Fincan',qty:1}]}];
@@ -77,7 +77,7 @@ test('packaged staff UI, isolated from remote services',async suite=>{
                             return;
                         }
                         await dialog.getByText('F1-TEST-001',{exact:false}).waitFor();
-                        assert.equal(await dialog.getByRole('button',{name:'Biznes paneli'}).count(),role==='super_admin'?1:0);
+                        assert.equal(await dialog.getByRole('button',{name:'Biznes paneli'}).count(),role.startsWith('super_admin')?1:0);
                         if(role==='super_admin'||role==='super_admin_stale'){
                             await dialog.getByRole('button',{name:'Adminlər',exact:true}).click();
                             await dialog.getByText('Sınaq sahibi',{exact:false}).waitFor();
@@ -93,6 +93,15 @@ test('packaged staff UI, isolated from remote services',async suite=>{
                         assert.equal(colors.background,theme==='dark'?'rgb(27, 30, 25)':'rgb(255, 255, 255)');
                         assert.equal(colors.color,theme==='dark'?'rgb(240, 241, 233)':'rgb(25, 25, 25)');
                         assert.ok(await dialog.evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+                        if (role.startsWith('super_admin')) {
+                            await dialog.getByRole('button',{name:'Biznes paneli'}).click();
+                            const legacy=page.locator('#adminModal');
+                            await legacy.waitFor();
+                            await legacy.locator('[data-admin-view="products"]').click();
+                            const create=legacy.locator('[data-action="newAdminProduct"]').first();
+                            assert.equal(await create.isVisible(),role==='super_admin');
+                            assert.equal(await legacy.getByRole('button',{name:'Dəyişiklik etmək üçün MFA ilə təsdiqlə'}).isVisible(),role==='super_admin_stale');
+                        }
                         assert.deepEqual(errors,[]);
                         if(process.env.F1_SCREENSHOT_DIR){
                             await mkdir(process.env.F1_SCREENSHOT_DIR,{recursive:true});

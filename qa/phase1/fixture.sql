@@ -36,3 +36,8 @@ create policy "orders admin update" on public.orders for update using(public.is_
 create policy "profiles own read" on public.profiles for select using(id=auth.uid() or public.is_admin());
 create policy "products read" on public.products for select using(true);
 create policy "products admin update" on public.products for update using(public.is_admin());
+
+create table public.reviews(id bigint primary key, status text not null);
+alter table public.reviews enable row level security;
+grant select on public.reviews to authenticated;
+insert into public.reviews values (1,'pending');

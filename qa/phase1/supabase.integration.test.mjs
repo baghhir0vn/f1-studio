@@ -261,6 +261,10 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       assert.equal(workerContext.role,'admin');
       assert.ok(workerContext.permissions.includes('orders.read'));
       assert.ok(!workerContext.permissions.includes('settings.manage'));
+      assert.ok(!workerContext.permissions.some(p=>p.startsWith('finance.')||p.startsWith('payments.')||p.startsWith('staff.')));
+      const reviews=await worker.from('reviews').select('id');
+      assert.ifError(reviews.error);
+      assert.deepEqual(reviews.data,[]);
       const privateOrders=await worker.from('orders').select('id');
       assert.ifError(privateOrders.error);
       assert.deepEqual(privateOrders.data,[],'An Admin without settings permission must not inherit legacy order RLS access.');
@@ -399,6 +403,15 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       assert.ifError(staleBusinessRead.error,'The Super Admin business read path must work without fresh MFA.');
       assert.ok(staleBusinessRead.data.some(row=>row.customer_email==='customer@f1studio.invalid'),
         'The read-only business view must retain access to the synthetic order.');
+      // Exercise the same table reads and price update as the legacy panel.
+      for (const table of ['orders','order_items','profiles','reviews','products']) {
+        const result=await owner.from(table).select('id').limit(1);
+        assert.ifError(result.error);
+        assert.equal(result.data.length,1,table+' must be readable after step-up expires');
+      }
+      const stalePrice=await owner.from('products').update({price:22}).eq('id',1).select('id');
+      assert.ok(stalePrice.error?.code==='42501' || (!stalePrice.error && stalePrice.data.length===0));
+      assert.equal(Number((await db.query('select price from public.products where id=1')).rows[0].price),10);
       const staleWrite=await owner.rpc('f1_staff_manage',{
         p_target:users.worker.id,p_operation:'reactivate',p_reason:null
       });
@@ -419,6 +432,9 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
         p_target:users.worker.id,p_operation:'reactivate',p_reason:null
       });
       assert.ifError(freshWrite.error);
+      const freshPrice=await owner.from('products').update({price:22}).eq('id',1).select('price').single();
+      assert.ifError(freshPrice.error);
+      assert.equal(Number(freshPrice.data.price),22);
       const active=await db.query("select status from f1_staff.accounts where user_id=$1",[users.worker.id]);
       assert.equal(active.rows[0].status,'active');
       sessionPassed=true;

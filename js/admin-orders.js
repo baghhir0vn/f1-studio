@@ -78,7 +78,7 @@ async function getAdminCustomerDesignSignedUrl(path){
     return url;
 }
 async function hydrateAdminCustomerDesignLinks(){
-    if(!ctx.isAdminUser()) return;
+    if(!ctx.canReadBusiness()) return;
     const links=[...document.querySelectorAll('#adminOrdersList a[data-design-path]')];
     await Promise.all(links.map(async link=>{
         const path=link.getAttribute('data-design-path')||'';
