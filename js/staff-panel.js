@@ -201,7 +201,7 @@ export function installStaffPanel(openBusiness) {
                     });
                 }
             }
-            if (['completed','cancelled'].includes(order.status)) continue;
+            if (['completed','cancelled'].includes(order.status) || !allowed('orders.update_status')) continue;
             const select=node('select');
             select.setAttribute('aria-label','Sifariş statusu');
             for (const [value,label] of Object.entries(statuses)) {
