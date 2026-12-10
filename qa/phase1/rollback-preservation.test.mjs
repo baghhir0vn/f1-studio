@@ -51,6 +51,7 @@ async function fingerprint(db){
 test('application-only post-cutover rollback preserves synthetic data and authorization state',async()=>{
   const db=new Client({connectionString:url.href});
   await db.connect();
+  await db.query('begin read only');
   try{
     const trigger=await db.query("select count(*)::int as count from pg_trigger where tgname='f1_product_guard' and not tgisinternal");
     assert.equal(trigger.rows[0].count,1,'The forward cutover product guard must remain installed.');
@@ -74,5 +75,8 @@ test('application-only post-cutover rollback preserves synthetic data and author
     assert.equal(schema.rows[0].write_gate,false,'The database owner connection must not impersonate a fresh-MFA writer.');
     const after=await fingerprint(db);
     assert.equal(after,before,'Synthetic database fingerprint changed across the app-only rollback boundary.');
-  }finally{await db.end();}
+  }finally{
+    await db.query('rollback').catch(()=>{});
+    await db.end();
+  }
 });
