@@ -97,6 +97,10 @@ test('packaged staff UI, isolated from remote services',async suite=>{
                             await dialog.getByRole('button',{name:'Biznes paneli'}).click();
                             const legacy=page.locator('#adminModal');
                             await legacy.waitFor();
+                            if(width<768){
+                                await legacy.locator('#adminSidebarToggle').click();
+                                await legacy.locator('.admin-shell.admin-sidebar-open').waitFor();
+                            }
                             await legacy.locator('[data-admin-view="products"]').click();
                             const create=legacy.locator('[data-action="newAdminProduct"]').first();
                             assert.equal(await create.isVisible(),role==='super_admin');
