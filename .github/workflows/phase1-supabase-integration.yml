@@ -7,8 +7,20 @@ on:
     paths:
       - '.github/workflows/phase1-supabase-integration.yml'
       - 'apply-create-order-hardening.sql'
+      - 'index.html'
+      - 'js/**'
+      - 'css/**'
+      - 'assets/**'
+      - 'public/**'
+      - 'scripts/**'
+      - 'vercel.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'tsconfig*.json'
+      - '*.config.*'
       - 'qa/phase1/**'
       - 'supabase/**'
+      - 'docs/phase1/**'
 
 permissions:
   contents: read
@@ -88,12 +100,8 @@ jobs:
       - name: Test actual GoTrue, MFA, hooks, Storage, Realtime, checkout, and PostgreSQL concurrency
         run: node --test qa/phase1/supabase.integration.test.mjs
 
-      - name: Rehearse cutover rollback with a disposable local reset
-        working-directory: qa/phase1/local-supabase
-        run: supabase db reset --local --yes
-
-      - name: Verify the pre-cutover synthetic baseline is restored
-        run: node --test qa/phase1/rollback-reset.test.mjs
+      - name: Verify post-cutover app rollback preserves synthetic data and RBAC
+        run: node --test qa/phase1/rollback-preservation.test.mjs
 
       - name: Stop and remove the local Supabase stack
         if: always()
