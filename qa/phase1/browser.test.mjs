@@ -11,11 +11,15 @@ const site='https://f1.test';
 function browserFixture({role,theme='light'}) {
     const id='5f437442-4a62-4d4f-86a5-678b32bc0132';
     const user={id,email:'staff@example.invalid'};
-    const owner=role==='super_admin';
+    const owner=['super_admin','super_admin_stale'].includes(role);
+    const staleMfa=role==='super_admin_stale';
+    const accessRole=owner?'super_admin':role;
     window.addEventListener('DOMContentLoaded',()=>{document.documentElement.dataset.theme=theme;},{once:true});
     window.fixtureCalls=[];
-    const permissions=role==='customer'?[]:['orders.read',...(owner?['staff.read','staff.create','audit.read','settings.manage','staff.disable']:[])];
-    const access=role==='customer'?{}:{role,permissions,needsMfa:false};
+    const permissions=role==='customer'?[]:['orders.read','orders.update_status',...(owner?[
+        'staff.read','audit.read',...(staleMfa?[]:['staff.create','settings.manage','staff.disable'])
+    ]:[])];
+    const access=role==='customer'?{}:{role:accessRole,permissions,needsMfa:false};
     const rows=[{id:1,order_code:'F1-TEST-001',customer_name:'Sınaq müştərisi',status:'confirmed',total:25,order_items:[{product_name:'Fincan',qty:1}]}];
     function from(table) {
         const handler={get(_,key){
@@ -43,7 +47,7 @@ function browserFixture({role,theme='light'}) {
 test('packaged staff UI, isolated from remote services',async suite=>{
     const browser=await chromium.launch({headless:true,...(process.env.F1_CHROME_EXECUTABLE?{executablePath:process.env.F1_CHROME_EXECUTABLE}:{})});
     try {
-        for(const role of ['admin','super_admin','customer']) {
+        for(const role of ['admin','super_admin','super_admin_stale','customer']) {
             for(const theme of role==='customer'?['light']:['light','dark']) {
              for(const width of role==='customer'?[1280]:[1440,390]) {
                 if(process.env.F1_BROWSER_CASE && process.env.F1_BROWSER_CASE!==`${role}-${theme}-${width}`) continue;
@@ -74,9 +78,13 @@ test('packaged staff UI, isolated from remote services',async suite=>{
                         }
                         await dialog.getByText('F1-TEST-001',{exact:false}).waitFor();
                         assert.equal(await dialog.getByRole('button',{name:'Biznes paneli'}).count(),role==='super_admin'?1:0);
-                        if(role==='super_admin'){
+                        if(role==='super_admin'||role==='super_admin_stale'){
                             await dialog.getByRole('button',{name:'Adminlər',exact:true}).click();
                             await dialog.getByText('Sınaq sahibi',{exact:false}).waitFor();
+                            assert.equal(await dialog.getByRole('button',{name:'Dəvət kodu yarat / yenilə'}).count(),
+                                role==='super_admin'?1:0,'Sensitive staff creation controls must only render with fresh-MFA permission.');
+                            assert.ok((await page.evaluate(()=>window.fixtureCalls)).includes('f1_staff_directory'),
+                                'Super Admin read access remains available without fresh MFA.');
                         }else{
                             assert.equal(await dialog.getByRole('button',{name:'Fəaliyyət jurnalı'}).count(),0);
                             assert.ok(!(await page.evaluate(()=>window.fixtureCalls)).includes('f1_staff_directory'));
