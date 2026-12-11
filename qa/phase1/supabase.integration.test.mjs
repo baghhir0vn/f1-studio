@@ -67,6 +67,7 @@ const password=crypto.randomBytes(24).toString('base64url')+'aA1!';
 const users={};
 const clients={};
 const createdChannels=[];
+let legacyCompatibilityOrderId=null;
 let ownerTotpSecret='';
 let ownerFactorId='';
 
@@ -224,6 +225,27 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
     });
     if(!setupPassed)return;
 
+    await suite.test('legacy Production direct UPDATE and candidate RPC work before cutover',async()=>{
+      const legacy=await signIn('legacy');
+      clients.legacy=legacy;
+      const inserted=await db.query(
+        "insert into public.orders(order_code,user_id,customer_name,customer_phone,delivery,total,status) values($1,$2,'CI Legacy Compatibility','+994501234567','pickup',0,'pending_confirmation') returning id",
+        ['F1-CI-ARTIFACT-'+Date.now(),users.customer.id]
+      );
+      legacyCompatibilityOrderId=Number(inserted.rows[0].id);
+      const oldArtifactWrite=await legacy.from('orders').update({status:'confirmed'})
+        .eq('id',legacyCompatibilityOrderId).select('id,status').single();
+      assert.ifError(oldArtifactWrite.error);
+      assert.equal(oldArtifactWrite.data.status,'confirmed',
+        'The pinned Production artifact direct UPDATE must work before policy cutover.');
+      const newArtifactWrite=await legacy.rpc('admin_set_order_status',{
+        p_order_id:legacyCompatibilityOrderId,p_status:'preparing'
+      });
+      assert.ifError(newArtifactWrite.error);
+      assert.equal(newArtifactWrite.data.status,'preparing',
+        'The candidate RPC path must work against the synthetic expected legacy function before cutover.');
+    });
+
     await suite.test('cutover fails closed until each legacy Admin is explicitly mapped',async()=>{
       await assert.rejects(db.query(cutoverSql),/UNMAPPED_LEGACY_ADMIN/);
       await db.query('rollback');
@@ -236,6 +258,21 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
       cutoverPassed=true;
     });
     if(!cutoverPassed)return;
+
+    await suite.test('the cutover denies the old direct artifact and keeps the guarded RPC available',async()=>{
+      assert.ok(legacyCompatibilityOrderId,'The pre-cutover synthetic order must exist.');
+      const oldArtifactWrite=await clients.legacy.from('orders').update({status:'ready'})
+        .eq('id',legacyCompatibilityOrderId).select('id,status');
+      assert.ifError(oldArtifactWrite.error);
+      assert.deepEqual(oldArtifactWrite.data,[],
+        'The pinned Production artifact must fail closed after the broad update policy is removed.');
+      const newArtifactWrite=await clients.owner.rpc('admin_set_order_status',{
+        p_order_id:legacyCompatibilityOrderId,p_status:'ready'
+      });
+      assert.ifError(newArtifactWrite.error);
+      assert.equal(newArtifactWrite.data.status,'ready',
+        'The candidate artifact RPC must work after cutover with the synthetic owner MFA session.');
+    });
 
     await suite.test('read access is distinct from fresh-MFA writes for Super Admin and Admin',async()=>{
       const owner=clients.owner;

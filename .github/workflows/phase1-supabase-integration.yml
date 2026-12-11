@@ -22,6 +22,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Set up Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -54,6 +55,9 @@ jobs:
         run: |
           npm run lint --prefix qa/phase1
           npm run typecheck --prefix qa/phase1
+
+      - name: Verify Production and candidate order-status artifact compatibility
+        run: node --test qa/phase1/artifact-compat-source.test.mjs
 
       - name: Run the database permission regression suite
         run: node --test qa/phase1/db.test.mjs

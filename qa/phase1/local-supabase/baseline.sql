@@ -52,11 +52,17 @@ insert into public.site_settings(id) values (1);
 
 create or replace function public.is_admin()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select false
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role = 'admin' and not coalesce(p.blocked, false)
+  )
 $$;
 create or replace function private.is_admin_user()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select false
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role = 'admin' and not coalesce(p.blocked, false)
+  )
 $$;
 
 alter table public.profiles enable row level security;
