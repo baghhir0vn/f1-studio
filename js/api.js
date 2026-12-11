@@ -6,6 +6,7 @@ import { authService } from './services/auth-service.js';
 import { getProfileForUser } from './services/profile-service.js';
 export function createApi(deps = {}) {
     const isAdminUser = deps.isAdminUser || (() => false);
+    const canReadBusiness = deps.canReadBusiness || (() => false);
     const loadAdminDashboard = deps.loadAdminDashboard || (async () => ({}));
     return async function api(path, options = {}) {
         const method = (options.method || 'GET').toUpperCase();
@@ -31,7 +32,7 @@ export function createApi(deps = {}) {
         if (path === '/api/me/orders' && method === 'GET') return { orders: await orderService.listMine() };
         if (path === '/api/orders' && method === 'POST') return orderService.create(body);
         if (path === '/api/admin/customers' && method === 'GET') {
-            requireAdmin(isAdminUser);
+            requireAdmin(canReadBusiness);
             return { customers: await customerService.list() };
         }
         if (path.startsWith('/api/admin/customers/') && method === 'PATCH') {
@@ -41,7 +42,7 @@ export function createApi(deps = {}) {
         }
         const adminMatch = path.match(/^\/api\/admin\/(products|orders|reviews)(?:\/(\d+))?$/);
         if (adminMatch) {
-            requireAdmin(isAdminUser);
+            requireAdmin(method === 'GET' ? canReadBusiness : isAdminUser);
             const type = adminMatch[1];
             const id = adminMatch[2] ? Number(adminMatch[2]) : null;
             if (type === 'products') {
@@ -60,7 +61,7 @@ export function createApi(deps = {}) {
             }
         }
         if (path === '/api/admin/stats' && method === 'GET') {
-            requireAdmin(isAdminUser);
+            requireAdmin(canReadBusiness);
             return loadAdminDashboard();
         }
         throw new Error(`Unsupported API route: ${path}`);

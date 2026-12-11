@@ -593,6 +593,7 @@ export function initAuth() {
             loginBtn.setAttribute("title", label);
         }
         ctx.updateAdminButton();
+        ctx.syncStaffRoute?.();
         await ctx.renderOrderHistory();
     }
     function customerOrderStatusLabel(status){

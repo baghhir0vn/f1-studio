@@ -29,7 +29,7 @@ export function initSiteSettings() {
                     CONFIG.delivery={pickup:Number(data.delivery_pickup)||0,ganja:Number(data.delivery_ganja)||0,region:Number(data.delivery_region)||0};
                     CONFIG.giftWrap=Number(data.gift_wrap)||0;
                     ctx.applySiteSettingsToPage(data);
-                    if(ctx.isAdminUser()) ctx.fillAdminSiteSettings(data);
+                    if(ctx.canReadBusiness()) ctx.fillAdminSiteSettings(data);
                     siteSettingsLoadState='ready';
                     if(!silent) ctx.setSiteSettingsStatus("✅ Ayarlar yükləndi.");
                 }else{

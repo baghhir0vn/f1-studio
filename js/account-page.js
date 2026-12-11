@@ -261,6 +261,7 @@ function renderAccountDashboard() {
           </section>
           <button class="ac-menu-toggle" type="button" data-action="toggleAccountMenu" aria-expanded="false" aria-controls="accountNavigation">Hesab menyusu ${icon('chevron')}</button>
           <nav class="ac-navigation" id="accountNavigation" aria-label="Hesab bölmələri">
+            ${user.staff?.role ? '<button type="button" data-action="openAdmin">İdarəetmə paneli</button>' : ''}
             <button class="is-active" type="button" data-action="scrollAccountSection" data-action-args='["accountWelcome"]'>${icon('user')}<span>Ümumi məlumat</span></button>
             <button type="button" data-action="scrollAccountSection" data-action-args='["accountOrders"]'>${icon('orders')}<span>Sifarişlərim</span></button>
             <button type="button" data-action="accountOpenFavorites">${icon('heart')}<span>Favorilərim</span></button>

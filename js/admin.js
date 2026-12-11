@@ -1,4 +1,5 @@
 import { showToast } from './ui.js';
+import { installStaffPanel } from './staff-panel.js';
 import { realtimeService } from './services/realtime-service.js';
 import { state as s, ctx } from './state.js';
 import { ADMIN_API } from './admin-shared.js';
@@ -13,7 +14,11 @@ export function initAdmin() {
     initAdminOrders();
     initAdminCustomers();
     initAdminReviews();
-        function isAdminUser(){ return !!s.authUser && (s.authUser.role === "admin" || s.authUser.isAdmin === true); }
+        function canReadBusiness() {
+            return s.authUser?.staff?.role === 'super_admin' && s.authUser.staff.permissions.includes('finance.read');
+        }
+        // Direct writes and uploads keep the existing fresh-MFA gate.
+        function isAdminUser(){ return s.authUser?.staff?.permissions?.includes("settings.manage") === true; }
         function setAdminRealtimeStatus(state, text){
             const el=document.getElementById("adminRealtimeStatus"); if(!el)return;
             const dot=el.querySelector(".admin-realtime-dot");
@@ -85,7 +90,7 @@ export function initAdmin() {
             }catch(_){showToast("Bildiriş icazəsi alına bilmədi.");}
         }
         function updateAdminButton(){
-            const visible=ctx.isAdminUser();
+            const visible=["super_admin","admin"].includes(s.authUser?.staff?.role);
             const btn=document.getElementById("adminBtn"); if(btn) btn.style.display=visible?"inline-block":"none";
             const mobile=document.getElementById("mobileAdminBtn"); if(mobile) mobile.style.display=visible?"block":"none";
         }
@@ -125,7 +130,7 @@ export function initAdmin() {
             requestAnimationFrame(()=>window.scrollTo(0,snapshot.scrollY));
         }
         function openAdmin(){
-            if(!ctx.isAdminUser()) return showToast("Admin panelinə giriş icazəniz yoxdur.");
+            if(!canReadBusiness()) return showToast("Admin panelinə giriş icazəniz yoxdur.");
             const adminMain=document.querySelector("#adminModal .admin-main");
             if(adminMain && !adminMain.hasAttribute("tabindex")) adminMain.setAttribute("tabindex","0");
             lockAdminBackgroundScroll();
@@ -172,7 +177,6 @@ export function initAdmin() {
             if(view==="settings") ctx.loadSiteSettings(true);
         }
         async function adminApi(path, options={}){
-            if(!ctx.isAdminUser()) throw new Error("ADMIN_REQUIRED");
             return ctx.api(path, options);
         }
         async function loadAdminDashboard(){
@@ -196,8 +200,9 @@ export function initAdmin() {
             }
         }
     Object.assign(ctx, {
-        isAdminUser, setAdminRealtimeStatus, updateAdminNotifBadge, playAdminNotificationSound,
+        canReadBusiness, isAdminUser, setAdminRealtimeStatus, updateAdminNotifBadge, playAdminNotificationSound,
         stopAdminRealtime, startAdminRealtime, enableAdminDesktopNotifications, updateAdminButton,
-        openAdmin, closeAdmin, switchAdminView, toggleAdminSidebar, adminApi
+        closeAdmin, switchAdminView, toggleAdminSidebar, adminApi
     });
+    installStaffPanel(openAdmin);
 }

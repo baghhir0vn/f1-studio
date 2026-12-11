@@ -53,8 +53,9 @@ const mobileFiles = [
 ];
 const licenseFile = "js/vendor/QRCODE-GENERATOR-LICENSE.txt";
 const baseAllowed = new Set([...rootFiles, ...cssFiles, ...jsFiles, ...assetFiles, licenseFile]);
-const allowed = new Set([...baseAllowed, ...mobileFiles]);
-if (baseAllowed.size !== 90 || mobileFiles.length !== 2 || allowed.size !== 92) {
+const staffFiles = ["js/staff-panel.js", "css/staff-panel.css"];
+const allowed = new Set([...baseAllowed, ...mobileFiles, ...staffFiles]);
+if (baseAllowed.size !== 90 || mobileFiles.length !== 2 || allowed.size !== 94) {
   throw new Error("Unexpected static manifest size.");
 }
 
