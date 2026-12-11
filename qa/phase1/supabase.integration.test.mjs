@@ -289,7 +289,7 @@ test('real isolated Supabase Phase 1 integrations and commerce regressions',asyn
         await new Promise(resolve=>setTimeout(resolve,250));
       }
       assert.ok(countsResult&&!countsResult.error,'The cutover business-read RPC must become available through the API schema cache.');
-      assert.deepEqual(countsResult.data,{});
+      assert.deepEqual(countsResult.data,{ready:1},'The pre-cutover compatibility order is the only ready synthetic order.');
 
       const worker=await signIn('worker');
       clients.worker=worker;
